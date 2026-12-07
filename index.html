@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Video 3D Hướng Dẫn Giải Rubik 3x3 Từng Bước Chi Tiết</title>
+  <title>Video 3D Hướng Dẫn Giải Rubik 3x3 Tiếng Việt (Tối ưu Điện Thoại & Toàn Màn Hình)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,39 +23,108 @@
   </script>
   <style>
     body {
-      background-color: #0B0F19;
+      background-color: #090D16;
       color: #F8FAFC;
       -webkit-tap-highlight-color: transparent;
       overflow-x: hidden;
     }
-    /* Custom dark scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #111827; }
+    ::-webkit-scrollbar-track { background: #0F172A; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Dedicated 3D Stage Sizing (Mobile-First: 54dvh normal, 68dvh fullscreen portrait) */
+    #stage-viewport {
+      height: 54dvh;
+      min-height: 310px;
+      max-height: 560px;
+    }
+    @media (min-width: 1024px) {
+      #stage-viewport {
+        height: 58vh;
+        min-height: 400px;
+        max-height: 600px;
+      }
+    }
+
+    /* Dual-Mode Fullscreen Container (Works smoothly on iOS Safari, Android & Desktop) */
+    #player-shell.is-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 9999;
+      background-color: #090D16;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      margin: 0;
+      border-radius: 0;
+      overflow: hidden;
+    }
+    #player-shell.is-fullscreen #stage-viewport {
+      height: 66dvh;
+      min-height: 0;
+      max-height: none;
+      flex: 1 1 66dvh;
+      border-radius: 0;
+      border-left: 0;
+      border-right: 0;
+      border-top: 0;
+    }
+    #player-shell.is-fullscreen #player-panel {
+      flex: 0 0 auto;
+      max-height: 34dvh;
+      overflow-y: auto;
+      border-radius: 0;
+      border-left: 0;
+      border-right: 0;
+      border-bottom: 0;
+    }
+
+    /* Landscape Fullscreen: 2 Columns (Left 65% 3D Cube, Right 35% Subtitle + Formula + Controls) */
+    @media (orientation: landscape) {
+      #player-shell.is-fullscreen {
+        flex-direction: row;
+      }
+      #player-shell.is-fullscreen #stage-viewport {
+        width: 65%;
+        height: 100dvh;
+        flex: 0 0 65%;
+        border-right: 1px solid #1E293B;
+        border-bottom: 0;
+      }
+      #player-shell.is-fullscreen #player-panel {
+        width: 35%;
+        height: 100dvh;
+        max-height: 100dvh;
+        flex: 0 0 35%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+    }
 
     .move-pill {
       transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .move-pill.active {
       background: linear-gradient(135deg, #FFD500, #F59E0B);
-      color: #0B0F19;
+      color: #090D16;
       transform: scale(1.14);
-      box-shadow: 0 0 16px rgba(255, 213, 0, 0.55);
+      box-shadow: 0 0 14px rgba(255, 213, 0, 0.55);
       border-color: #FEF08A;
     }
     .move-pill.done {
-      background-color: rgba(34, 197, 94, 0.18);
+      background-color: rgba(34, 197, 94, 0.16);
       color: #86EFAC;
-      border-color: rgba(34, 197, 94, 0.4);
+      border-color: rgba(34, 197, 94, 0.42);
     }
     @keyframes recPulse {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.88); }
+      50% { opacity: 0.4; transform: scale(0.86); }
     }
-    .rec-dot {
-      animation: recPulse 1s infinite ease-in-out;
-    }
+    .rec-dot { animation: recPulse 1s infinite ease-in-out; }
+
     canvas#three-canvas {
       display: block;
       width: 100%;
@@ -63,198 +132,291 @@
       touch-action: none;
       cursor: grab;
     }
-    canvas#three-canvas:active {
-      cursor: grabbing;
-    }
+    canvas#three-canvas:active { cursor: grabbing; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Top Cinema Studio Header -->
-  <header class="sticky top-0 z-30 bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-800 px-3 sm:px-6 py-2.5">
+  <!-- Top App Header -->
+  <header id="app-header" class="sticky top-0 z-30 bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-800 px-3 sm:px-5 py-2.5">
     <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 p-1.5 shadow-lg shadow-yellow-500/20 flex items-center justify-center shrink-0">
           <svg viewBox="0 0 24 24" class="w-full h-full" fill="none">
-            <rect x="2" y="2" width="6" height="6" rx="1" fill="#0B0F19"/>
+            <rect x="2" y="2" width="6" height="6" rx="1" fill="#090D16"/>
             <rect x="9" y="2" width="6" height="6" rx="1" fill="#C41E3A"/>
             <rect x="16" y="2" width="6" height="6" rx="1" fill="#0051BA"/>
             <rect x="2" y="9" width="6" height="6" rx="1" fill="#009E60"/>
             <rect x="9" y="9" width="6" height="6" rx="1" fill="#FFFFFF"/>
             <rect x="16" y="9" width="6" height="6" rx="1" fill="#FF5800"/>
             <rect x="2" y="16" width="6" height="6" rx="1" fill="#0051BA"/>
-            <rect x="9" y="16" width="6" height="6" rx="1" fill="#0B0F19"/>
+            <rect x="9" y="16" width="6" height="6" rx="1" fill="#090D16"/>
             <rect x="16" y="16" width="6" height="6" rx="1" fill="#C41E3A"/>
           </svg>
         </div>
-        <div>
-          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-tight">
-            Video 3D Hướng Dẫn Giải Rubik 3x3 Từng Bước
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">
+            Video 3D Giải Rubik 3x3 Tiếng Việt
           </h1>
-          <p class="text-[11px] text-slate-400 font-medium">
-            Mô phỏng 3D chính xác toán học • Đầy đủ 7 bước (19 trường hợp) • Xuất video .webm
+          <p class="text-[11px] text-slate-400 font-medium truncate">
+            7 Bước (19 Trường hợp) • Giọng đọc ấm • Tối ưu Điện thoại
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2">
         <!-- Recording Status Pill -->
-        <div id="rec-indicator" class="hidden items-center gap-2 px-3 py-1.5 rounded-full bg-red-600/20 border border-red-500/50 text-red-300 text-xs font-bold">
+        <div id="rec-indicator" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-red-600/20 border border-red-500/50 text-red-300 text-xs font-bold">
           <span class="w-2.5 h-2.5 rounded-full bg-red-500 rec-dot"></span>
-          <span id="rec-status-text">Đang quay video 3D...</span>
-          <button onclick="stopRecording()" class="ml-1 px-2 py-0.5 rounded bg-red-600 hover:bg-red-500 text-white text-[11px] font-extrabold transition">
-            Dừng & Lưu
-          </button>
+          <span id="rec-status-text" class="hidden sm:inline">Đang quay...</span>
+          <button onclick="stopRecording()" class="px-2 py-0.5 rounded bg-red-600 hover:bg-red-500 text-white text-[11px] font-extrabold">Dừng</button>
         </div>
 
-        <!-- Legend Modal Trigger -->
-        <button onclick="toggleLegendModal(true)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5">
-          <span>📖</span>
-          <span class="hidden sm:inline">Ký hiệu xoay (R, U, F...)</span>
-          <span class="sm:hidden">Ký hiệu</span>
+        <!-- Fullscreen Button in Header -->
+        <button onclick="toggleFullscreen()" class="px-3 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 text-xs font-extrabold shadow-md transition flex items-center gap-1.5">
+          <span>⛶</span>
+          <span>Toàn màn hình</span>
+        </button>
+
+        <!-- Audio / Voice Settings Button -->
+        <button onclick="toggleAudioModal(true)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold transition flex items-center gap-1.5">
+          <span>🔊</span>
+          <span class="hidden sm:inline">Giọng đọc & Âm thanh</span>
         </button>
 
         <!-- Export Video Button -->
-        <button id="btn-export-video" onclick="openExportMenu()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-xs font-extrabold shadow-lg shadow-red-600/25 transition flex items-center gap-1.5">
+        <button onclick="openExportMenu()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-xs font-extrabold shadow-md transition flex items-center gap-1.5">
           <span>🎥</span>
-          <span>Xuất Video 3D (.webm)</span>
+          <span class="hidden md:inline">Xuất Video (.webm)</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Main Cinema Workspace -->
-  <main class="flex-1 max-w-[1440px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-2.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-    <!-- Left / Top: 3D Video Stage + Controls (8 cols on desktop) -->
+    <!-- Left/Main Column: Player Shell (8 cols on desktop) -->
     <div class="lg:col-span-8 flex flex-col gap-3">
 
-      <!-- 16:9 3D Viewport Container -->
-      <div class="relative w-full aspect-video bg-gradient-to-b from-[#131C31] via-[#0F172A] to-[#090D16] rounded-2xl border border-slate-800 shadow-2xl overflow-hidden select-none">
-        <!-- Three.js WebGL Canvas -->
-        <canvas id="three-canvas"></canvas>
+      <!-- PLAYER SHELL: Expands cleanly to Fullscreen without overlapping subtitles -->
+      <div id="player-shell" class="flex flex-col rounded-2xl overflow-hidden border border-slate-800 bg-[#0F172A] shadow-2xl">
 
-        <!-- Top-Left Overlay: Step Badge & Case Title -->
-        <div class="absolute top-3 left-3 right-14 pointer-events-none flex flex-col items-start gap-1.5">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg">
-            <span id="overlay-step-badge">BƯỚC 1</span>
-            <span class="opacity-40">|</span>
-            <span id="overlay-case-code">Trường hợp 1.1</span>
-          </div>
-          <h2 id="overlay-case-title" class="text-sm sm:text-lg font-extrabold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] bg-slate-950/55 backdrop-blur-sm px-3 py-1 rounded-xl border border-white/10">
-            Đưa viên cạnh Trắng–Xanh dương từ tầng trên xuống đáy
-          </h2>
-        </div>
+        <!-- 1. DEDICATED 3D STAGE (ZERO SUBTITLES OVERLAYING THE CUBE) -->
+        <div id="stage-viewport" class="relative w-full bg-gradient-to-b from-[#141E33] via-[#0E1627] to-[#090D16] select-none overflow-hidden border-b border-slate-800">
+          <canvas id="three-canvas"></canvas>
 
-        <!-- Top-Right Overlay: Reset Camera Button -->
-        <button onclick="resetCamera()" title="Đặt lại góc nhìn 3D chuẩn" class="absolute top-3 right-3 z-10 p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold backdrop-blur-sm transition shadow-lg">
-          🎯 Góc chuẩn
-        </button>
-
-        <!-- Center Banner (shown briefly between cases during Full Movie Playback) -->
-        <div id="transition-banner" class="hidden absolute inset-0 z-20 bg-slate-950/75 backdrop-blur-sm flex-col items-center justify-center text-center p-6 pointer-events-none">
-          <span id="banner-step" class="px-4 py-1 rounded-full bg-yellow-400 text-slate-950 font-black text-sm tracking-wide mb-2">BƯỚC 3</span>
-          <h3 id="banner-title" class="text-xl sm:text-2xl font-black text-white max-w-lg">Giải các viên cạnh tầng giữa</h3>
-          <p id="banner-sub" class="text-xs sm:text-sm text-slate-300 mt-1.5 font-medium"></p>
-        </div>
-
-        <!-- Bottom Overlay: Vietnamese Action Subtitle + Progress Bar -->
-        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-slate-950/95 via-slate-950/75 to-transparent pt-8 pb-3 px-4 pointer-events-none">
-          <div class="flex flex-col items-center text-center">
-            <div id="overlay-subtitle" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-yellow-300 font-bold text-xs sm:text-sm shadow-lg">
-              Sẵn sàng! Nhấn ▶ để xem hoạt ảnh xoay từng bước.
-            </div>
-          </div>
-          <!-- Progress Bar -->
-          <div class="mt-2.5 w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-            <div id="case-progress-bar" class="h-full bg-gradient-to-r from-yellow-400 to-amber-500 transition-all duration-300" style="width: 0%;"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Active Formula Ribbon (Clickable Move Pills) -->
-      <div class="bg-[#111827] rounded-2xl border border-slate-800 p-3 sm:p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Công thức:</span>
-            <span id="formula-name-tag" class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
-              Cơ bản
+          <!-- Minimal Compact Top-Left Step Badge (Small, never blocks cube) -->
+          <div class="absolute top-2.5 left-2.5 pointer-events-none flex items-center gap-1.5">
+            <span id="stage-step-pill" class="px-2.5 py-1 rounded-full bg-yellow-400 text-slate-950 font-black text-[11px] sm:text-xs shadow">
+              BƯỚC 1
+            </span>
+            <span id="stage-case-pill" class="px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-700 text-slate-200 font-bold text-[11px] sm:text-xs backdrop-blur-sm">
+              TH 1.1
             </span>
           </div>
-          <span id="move-counter-text" class="text-xs font-mono font-bold text-slate-400">
-            Bước: 0 / 3
-          </span>
-        </div>
-        <div id="formula-ribbon" class="flex flex-wrap items-center gap-1.5"></div>
-      </div>
 
-      <!-- Studio Video Controls Bar -->
-      <div class="bg-[#111827] rounded-2xl border border-slate-800 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-        <!-- Primary Playback Controls -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-play-all" onclick="togglePlayAll()" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg shadow-yellow-500/20 transition flex items-center gap-1.5">
-            <span>▶</span>
-            <span>Phát Toàn Bộ (7 Bước)</span>
-          </button>
+          <!-- Minimal Top-Right Action Buttons: Reset Camera + Fullscreen Toggle -->
+          <div class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
+            <button onclick="resetCamera()" title="Đặt lại góc nhìn chuẩn" class="px-2.5 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold backdrop-blur-sm transition">
+              ↺ Góc chuẩn
+            </button>
+            <button id="btn-stage-fullscreen" onclick="toggleFullscreen()" class="px-2.5 py-1.5 rounded-xl bg-yellow-400/95 hover:bg-yellow-300 text-slate-950 text-xs font-extrabold shadow transition">
+              ⛶ Toàn màn hình
+            </button>
+          </div>
 
-          <button id="btn-play-pause" onclick="togglePlayPause()" class="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5">
-            <span id="play-pause-icon">▶</span>
-            <span id="play-pause-label">Phát bài này</span>
-          </button>
-
-          <div class="flex items-center bg-slate-900 rounded-xl border border-slate-700 p-0.5">
-            <button onclick="stepBackward()" title="Lùi 1 động tác" class="px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200 text-xs font-bold transition">⏮</button>
-            <button onclick="stepForward()" title="Tiến 1 động tác" class="px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200 text-xs font-bold transition">⏭</button>
-            <button onclick="replayCurrentCase()" title="Phát lại trường hợp này" class="px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200 text-xs font-bold transition">🔁</button>
+          <!-- Transition Banner (Only briefly between cases in Play All mode) -->
+          <div id="transition-banner" class="hidden absolute inset-0 z-20 bg-slate-950/80 backdrop-blur-sm flex-col items-center justify-center text-center p-5 pointer-events-none">
+            <span id="banner-step" class="px-4 py-1 rounded-full bg-yellow-400 text-slate-950 font-black text-xs sm:text-sm mb-2">BƯỚC 3</span>
+            <h3 id="banner-title" class="text-lg sm:text-2xl font-black text-white max-w-md"></h3>
+            <p id="banner-sub" class="text-xs sm:text-sm text-amber-300 font-mono mt-1.5"></p>
           </div>
         </div>
 
-        <!-- Secondary Controls: Speed & Voice -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1 bg-slate-900 rounded-xl border border-slate-700 px-2 py-1">
-            <span class="text-[11px] font-bold text-slate-400 mr-1">Tốc độ:</span>
-            <button onclick="setSpeed(0.5)" data-speed="0.5" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800 transition">0.5x</button>
-            <button onclick="setSpeed(1)" data-speed="1" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-700 text-yellow-300 transition">1x</button>
-            <button onclick="setSpeed(1.5)" data-speed="1.5" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800 transition">1.5x</button>
-            <button onclick="setSpeed(2)" data-speed="2" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800 transition">2x</button>
+        <!-- 2. DEDICATED SUBTITLE, FORMULA & CONTROLS PANEL (SEPARATE BELOW 3D STAGE) -->
+        <div id="player-panel" class="bg-[#111827] p-3 sm:p-4 flex flex-col gap-3">
+
+          <!-- Dedicated Vietnamese Subtitle Box (100% outside 3D canvas) -->
+          <div class="rounded-xl bg-slate-900/95 border border-slate-700/80 p-3">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <h2 id="panel-case-title" class="text-xs sm:text-sm font-extrabold text-white leading-snug">
+                Đưa viên cạnh Trắng–Xanh dương từ tầng trên xuống đáy
+              </h2>
+              <span id="move-counter-text" class="shrink-0 text-[11px] font-mono font-bold text-slate-400">0 / 3</span>
+            </div>
+            <!-- Prominent Vietnamese Subtitle -->
+            <p id="panel-subtitle" class="text-sm sm:text-base font-bold text-yellow-300 leading-snug min-h-[1.5rem]">
+              Sẵn sàng! Nhấn ▶ để xem hướng dẫn xoay từng nhịp.
+            </p>
+            <!-- Progress Bar -->
+            <div class="mt-2 w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="case-progress-bar" class="h-full bg-gradient-to-r from-yellow-400 to-amber-500 transition-all duration-300" style="width: 0%;"></div>
+            </div>
           </div>
 
-          <button id="btn-voice" onclick="toggleVoice()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold transition flex items-center gap-1.5">
-            <span id="voice-icon">🔇</span>
-            <span>Giọng đọc VN</span>
-          </button>
+          <!-- Clickable Formula Ribbon -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span id="formula-name-tag" class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                Trực giác cơ bản
+              </span>
+              <span class="text-[11px] text-slate-400 font-medium">Chạm vào ký hiệu để nhảy tới nhịp đó</span>
+            </div>
+            <div id="formula-ribbon" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+
+          <!-- Thumb-Friendly Studio Controls -->
+          <div class="flex flex-col gap-2 pt-1 border-t border-slate-800">
+            <!-- Row 1: Play / Pause / Step / Case Nav -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button id="btn-play-pause" onclick="togglePlayPause()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold shadow transition flex items-center gap-1.5">
+                  <span id="play-pause-icon">▶</span>
+                  <span id="play-pause-label">Phát</span>
+                </button>
+
+                <button id="btn-play-all" onclick="togglePlayAll()" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 text-xs sm:text-sm font-black shadow transition flex items-center gap-1">
+                  <span>▶</span>
+                  <span>7 Bước</span>
+                </button>
+
+                <div class="flex items-center bg-slate-900 rounded-xl border border-slate-700 p-0.5">
+                  <button onclick="stepBackward()" title="Nhịp trước" class="px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-100 text-xs font-bold">⏮</button>
+                  <button onclick="stepForward()" title="Nhịp sau" class="px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-100 text-xs font-bold">⏭</button>
+                  <button onclick="replayCurrentCase()" title="Phát lại" class="px-2.5 py-2 rounded-lg hover:bg-slate-800 text-slate-100 text-xs font-bold">🔁</button>
+                </div>
+              </div>
+
+              <!-- Prev / Next Case -->
+              <div class="flex items-center gap-1">
+                <button onclick="prevCase()" class="px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold">◀ Bài trước</button>
+                <button onclick="nextCase()" class="px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold">Bài sau ▶</button>
+              </div>
+            </div>
+
+            <!-- Row 2: Speed + Quick Voice Toggle + Audio Settings -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1 bg-slate-900 rounded-xl border border-slate-700 px-2 py-1">
+                <span class="text-[11px] font-bold text-slate-400 mr-0.5">Tốc độ:</span>
+                <button onclick="setSpeed(0.5)" data-speed="0.5" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">0.5x</button>
+                <button onclick="setSpeed(0.75)" data-speed="0.75" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">0.75x</button>
+                <button onclick="setSpeed(1)" data-speed="1" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-700 text-yellow-300">1x</button>
+                <button onclick="setSpeed(1.5)" data-speed="1.5" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">1.5x</button>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button id="btn-voice-quick" onclick="toggleVoice()" class="px-3 py-1.5 rounded-xl bg-yellow-400/15 border border-yellow-400/60 text-yellow-300 text-xs font-extrabold transition flex items-center gap-1.5">
+                  <span id="voice-quick-icon">🔊</span>
+                  <span id="voice-quick-label">Giọng VN: BẬT</span>
+                </button>
+                <button onclick="toggleAudioModal(true)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold">
+                  ⚙️ Chỉnh giọng
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Case Description Card -->
-      <div class="bg-[#111827] rounded-2xl border border-slate-800 p-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+      <!-- Tip Card (Hidden automatically in Fullscreen) -->
+      <div class="bg-[#111827] rounded-2xl border border-slate-800 p-3.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
         <div class="flex items-center gap-2 text-yellow-400 font-extrabold mb-1">
           <span>💡</span>
-          <span>Mẹo thực hành & Góc nhìn 3D:</span>
+          <span>Hướng dẫn chi tiết trường hợp này:</span>
         </div>
         <p id="case-description-text"></p>
-        <p class="text-slate-400 text-xs mt-2">
-          * Bạn có thể <strong>kéo chuột hoặc vuốt trực tiếp trên khối Rubik 3D</strong> để xoay camera quan sát mặt sau, mặt trái hoặc mặt đáy bất cứ lúc nào.
-        </p>
       </div>
     </div>
 
     <!-- Right Sidebar: 7-Step Playlist (4 cols on desktop) -->
-    <aside class="lg:col-span-4 bg-[#111827] rounded-2xl border border-slate-800 overflow-hidden flex flex-col lg:max-h-[calc(100vh-92px)] lg:sticky lg:top-[76px]">
+    <aside class="lg:col-span-4 bg-[#111827] rounded-2xl border border-slate-800 overflow-hidden flex flex-col lg:max-h-[calc(100vh-88px)] lg:sticky lg:top-[74px]">
       <div class="p-3.5 border-b border-slate-800 bg-slate-900/60 flex items-center justify-between">
         <div>
           <h2 class="text-sm font-extrabold text-white">Danh sách 7 Bước (19 Trường hợp)</h2>
-          <p class="text-[11px] text-slate-400">Chọn bất kỳ trường hợp nào để xem mô phỏng 3D</p>
+          <p class="text-[11px] text-slate-400">Chạm vào từng trường hợp để xem video 3D</p>
         </div>
         <span class="text-xs font-mono font-bold px-2 py-1 rounded-lg bg-slate-800 text-yellow-400" id="playlist-counter">1/19</span>
       </div>
-      <div id="playlist-container" class="overflow-y-auto p-2.5 space-y-3 flex-1"></div>
+      <div id="playlist-container" class="overflow-y-auto p-2.5 space-y-3 flex-1 max-h-[55vh] lg:max-h-none"></div>
     </aside>
 
   </main>
 
-  <!-- Export Video Options Modal -->
-  <div id="export-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm items-center justify-center p-4">
+  <!-- AUDIO & VIETNAMESE VOICE SETTINGS MODAL -->
+  <div id="audio-modal" class="hidden fixed inset-0 z-[10000] bg-slate-950/80 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
+    <div class="bg-[#111827] border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[90dvh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+          <span>🔊</span> Cài đặt Giọng đọc & Âm thanh
+        </h3>
+        <button onclick="toggleAudioModal(false)" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <!-- Voice Select -->
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1.5">Giọng đọc tiếng Việt trên thiết bị:</label>
+        <select id="voice-select" onchange="onVoiceSelectChange()" class="w-full rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs font-semibold p-2.5 focus:outline-none focus:border-yellow-400"></select>
+      </div>
+
+      <!-- Speech Style -->
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1.5">Kiểu lời thoại hướng dẫn:</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="style-natural" onclick="setSpeechStyle('natural')" class="p-2.5 rounded-xl border text-left transition bg-yellow-400/15 border-yellow-400 text-yellow-300">
+            <div class="text-xs font-extrabold">Hướng dẫn tự nhiên</div>
+            <div class="text-[10px] opacity-80 mt-0.5">"Mặt phải đẩy lên..."</div>
+          </button>
+          <button id="style-notation" onclick="setSpeechStyle('notation')" class="p-2.5 rounded-xl border text-left transition bg-slate-900 border-slate-700 text-slate-300">
+            <div class="text-xs font-extrabold">Đọc theo ký hiệu</div>
+            <div class="text-[10px] opacity-80 mt-0.5">"Rờ... U... Rờ phẩy..."</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sliders: Rate & Pitch -->
+      <div class="space-y-3 bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-slate-300">Tốc độ đọc (Chậm rãi dễ theo dõi):</span>
+            <span id="rate-val" class="text-yellow-400 font-mono">0.80x</span>
+          </div>
+          <input id="rate-slider" type="range" min="0.60" max="1.15" step="0.05" value="0.80" oninput="updateVoiceParams()" class="w-full accent-yellow-400" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-slate-300">Độ trầm ấm / Cao độ (Pitch):</span>
+            <span id="pitch-val" class="text-yellow-400 font-mono">0.88</span>
+          </div>
+          <input id="pitch-slider" type="range" min="0.75" max="1.10" step="0.02" value="0.88" oninput="updateVoiceParams()" class="w-full accent-yellow-400" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-slate-300">Âm lượng xoay khối 3D (Khuếch đại):</span>
+            <span id="sfx-val" class="text-yellow-400 font-mono">140%</span>
+          </div>
+          <input id="sfx-slider" type="range" min="0" max="200" step="10" value="140" oninput="updateSfxVolume()" class="w-full accent-yellow-400" />
+        </div>
+      </div>
+
+      <!-- Test Voice Button (Also unlocks iOS AudioContext & SpeechSynthesis) -->
+      <button onclick="testVietnameseVoice()" class="w-full py-3 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg transition flex items-center justify-center gap-2">
+        <span>▶</span>
+        <span>Nghe thử giọng đọc tiếng Việt</span>
+      </button>
+
+      <!-- Mobile Volume & Enhanced Voice Tip -->
+      <div class="p-3 rounded-xl bg-blue-950/40 border border-blue-800/50 text-[11px] text-blue-200 leading-relaxed">
+        <strong>💡 Mẹo nghe to & chuẩn hơn trên điện thoại:</strong>
+        Hãy bật loa ngoài / tăng âm lượng phương tiện của điện thoại lên mức cao. Trên iPhone, bạn có thể vào <em>Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt</em> để tải giọng <strong>Linh (Nâng cao)</strong> cho chất giọng ấm và tự nhiên nhất.
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPORT VIDEO MODAL -->
+  <div id="export-modal" class="hidden fixed inset-0 z-[10000] bg-slate-950/80 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-[#111827] border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-base font-extrabold text-white flex items-center gap-2">
@@ -263,20 +425,20 @@
         <button onclick="closeExportMenu()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
       </div>
       <p class="text-xs text-slate-300 leading-relaxed mb-4">
-        Hệ thống sẽ quay trực tiếp khung hình 3D độ phân giải HD (1280×720) kèm tiêu đề bước, công thức đang chạy và phụ đề tiếng Việt, sau đó tự động tải tệp <strong>.webm</strong> về máy bạn.
+        Video xuất ra chuẩn HD (1280×720) với khung khối Rubik 3D sắc nét phía trên và dải phụ đề tiếng Việt nằm gọn phía dưới (không che khối Rubik).
       </p>
       <div class="space-y-2.5">
         <button onclick="startRecording('current')" class="w-full p-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-left transition flex items-center justify-between">
           <div>
             <div class="text-sm font-extrabold">Quay trường hợp hiện tại</div>
-            <div class="text-[11px] text-blue-100 mt-0.5">Nhanh gọn (~5–15 giây), quay từ đầu đến khi giải xong bài đang chọn</div>
+            <div class="text-[11px] text-blue-100 mt-0.5">Nhanh gọn (~5–15 giây)</div>
           </div>
           <span class="text-lg">🎬</span>
         </button>
         <button onclick="startRecording('all')" class="w-full p-3.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-left transition flex items-center justify-between">
           <div>
             <div class="text-sm font-extrabold">Quay toàn bộ Video 7 Bước (19 bài)</div>
-            <div class="text-[11px] text-rose-100 mt-0.5">Tự động phát và ghi hình trọn bộ hướng dẫn từ Bước 1 đến Bước 7</div>
+            <div class="text-[11px] text-rose-100 mt-0.5">Tự động chạy và ghi hình trọn bộ từ Bước 1 đến Bước 7</div>
           </div>
           <span class="text-lg">🎞️</span>
         </button>
@@ -287,184 +449,127 @@
     </div>
   </div>
 
-  <!-- Notation Legend Modal -->
-  <div id="legend-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm items-center justify-center p-4">
-    <div class="bg-[#111827] border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[88vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base font-extrabold text-white">📖 Quy Ước Ký Hiệu Xoay Rubik 3x3</h3>
-        <button onclick="toggleLegendModal(false)" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
-      </div>
-      <p class="text-xs text-slate-300 mb-3 leading-relaxed">
-        Giữ mặt <strong class="text-blue-400">Xanh dương (F)</strong> hướng vào bạn, mặt <strong class="text-yellow-400">Vàng (U)</strong> ở trên, mặt <strong class="text-white">Trắng (D)</strong> ở đáy:
-      </p>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-          <div class="font-mono font-extrabold text-yellow-400 text-sm">R / R'</div>
-          <div class="text-slate-200 font-bold mt-0.5">Mặt Phải (Right - Đỏ)</div>
-          <div class="text-slate-400 mt-0.5">R: Xoay lên trên 90° • R': Xoay xuống dưới 90°</div>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-          <div class="font-mono font-extrabold text-yellow-400 text-sm">L / L'</div>
-          <div class="text-slate-200 font-bold mt-0.5">Mặt Trái (Left - Cam)</div>
-          <div class="text-slate-400 mt-0.5">L: Xoay xuống dưới 90° • L': Xoay lên trên 90°</div>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-          <div class="font-mono font-extrabold text-yellow-400 text-sm">U / U'</div>
-          <div class="text-slate-200 font-bold mt-0.5">Mặt Trên (Up - Vàng)</div>
-          <div class="text-slate-400 mt-0.5">U: Xoay sang trái 90° • U': Xoay sang phải 90°</div>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-          <div class="font-mono font-extrabold text-yellow-400 text-sm">D / D'</div>
-          <div class="text-slate-200 font-bold mt-0.5">Mặt Đáy (Down - Trắng)</div>
-          <div class="text-slate-400 mt-0.5">D: Xoay sang phải 90° • D': Xoay sang trái 90°</div>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-          <div class="font-mono font-extrabold text-yellow-400 text-sm">F / F'</div>
-          <div class="text-slate-200 font-bold mt-0.5">Mặt Trước (Front - Xanh dương)</div>
-          <div class="text-slate-400 mt-0.5">F: Thuận chiều kim đồng hồ • F': Ngược chiều</div>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-          <div class="font-mono font-extrabold text-yellow-400 text-sm">B / B'</div>
-          <div class="text-slate-200 font-bold mt-0.5">Mặt Sau (Back - Xanh lá)</div>
-          <div class="text-slate-400 mt-0.5">B: Thuận chiều kim ĐH (nhìn từ sau) • B': Ngược</div>
-        </div>
-      </div>
-      <div class="mt-4 flex justify-end">
-        <button onclick="toggleLegendModal(false)" class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 text-xs font-extrabold">Đã hiểu</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900 border border-slate-700 text-white text-xs font-bold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[10001] px-4 py-2.5 rounded-full bg-slate-900 border border-slate-700 text-white text-xs font-bold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
 
   <script>
     // =========================================================================
-    // 1. CURRICULUM DATA (EXACT 7 STEPS & 19 CASES IN VIETNAMESE)
+    // 1. FULL 7-STEP (19-CASE) VIETNAMESE CURRICULUM
     // =========================================================================
     const CURRICULUM = [
       {
         step: 1,
-        stepTitle: 'Tạo dấu cộng trắng (Mặt đáy)',
+        stepTitle: 'Tạo Dấu Cộng Trắng (Mặt đáy)',
         cases: [
           {
             id: '1.1',
-            code: 'Trường hợp 1.1',
+            code: 'TH 1.1',
             title: 'Đưa viên cạnh Trắng–Xanh dương từ tầng trên xuống đáy',
             formulaName: 'Trực giác cơ bản',
             moves: ['U', 'F', 'F'],
             maskMode: 'white_cross',
-            desc: 'Xoay tầng trên (U) để màu Xanh dương của viên cạnh trùng với tâm mặt trước, sau đó xoay mặt trước 2 lần (F F) để đưa viên cạnh trắng xuống mặt đáy.'
+            desc: 'Xoay tầng trên (U) để màu Xanh dương của viên cạnh trùng với tâm mặt trước, sau đó xoay mặt trước 2 lần (F F) để đưa viên cạnh trắng xuống khớp vào mặt đáy.'
           },
           {
             id: '1.2',
-            code: 'Trường hợp 1.2',
-            title: 'Đưa viên cạnh bị kẹt ở tầng giữa xuống đáy',
+            code: 'TH 1.2',
+            title: 'Gỡ viên cạnh trắng bị kẹt ở tầng giữa xuống đáy',
             formulaName: 'Gỡ cạnh tầng giữa',
             moves: ["U'", "R'", 'F', 'R'],
             maskMode: 'white_cross',
-            desc: 'Khi viên cạnh trắng bị lật ngược hoặc kẹt ở tầng giữa, dùng tổ hợp ngắn này để xoay nó khớp vào dấu cộng trắng dưới đáy.'
+            desc: 'Khi viên cạnh trắng bị kẹt sai chiều ở tầng giữa, dùng tổ hợp ngắn này để xoay nó khớp vào dấu cộng trắng dưới đáy và giữ tâm vàng hướng lên trên.'
           }
         ]
       },
       {
         step: 2,
-        stepTitle: 'Giải các viên góc tầng 1',
+        stepTitle: 'Giải Các Viên Góc Tầng 1',
         cases: [
           {
             id: '2.1',
-            code: 'Trường hợp 2.1',
-            title: 'Đưa góc Trắng–Xanh–Đỏ vào tầng 1 (1 lần)',
-            formulaName: 'Công thức 1 (x1)',
+            code: 'TH 2.1',
+            title: 'Khớp viên góc Trắng–Xanh–Đỏ vào tầng 1 (Công thức 1)',
+            formulaName: 'Công thức 1: R U R\' U\'',
             moves: ['R', 'U', "R'", "U'"],
             maskMode: 'first_layer',
-            desc: 'Đặt viên góc cần ghép ở ngay phía trên vị trí đúng của nó (góc trên-trước-phải), thực hiện Công thức 1 (R U R\' U\') một lần để khớp hoàn hảo vào tầng 1.'
-          },
-          {
-            id: '2.2',
-            code: 'Trường hợp 2.2',
-            title: 'Lật góc hướng màu trắng lên trên (3 lần)',
-            formulaName: 'Công thức 1 (x3)',
-            moves: ['R', 'U', "R'", "U'", 'R', 'U', "R'", "U'", 'R', 'U', "R'", "U'"],
-            maskMode: 'first_layer',
-            desc: 'Khi mặt trắng của viên góc đang hướng thẳng lên trên, lặp lại Công thức 1 đúng 3 lần để lật viên góc và đưa xuống tầng 1.'
+            desc: 'Đặt viên góc chứa màu trắng ở ngay phía trên vị trí đúng của nó ở tầng 1, sau đó lặp lại Công thức 1 (R U R\' U\') từ 1 đến 5 lần cho đến khi viên góc khớp vào đáy.'
           }
         ]
       },
       {
         step: 3,
-        stepTitle: 'Giải các viên cạnh tầng giữa',
+        stepTitle: 'Giải Các Viên Cạnh Tầng Giữa',
         cases: [
           {
             id: '3.1',
-            code: 'Trường hợp 3.1',
-            title: 'Viên cạnh Xanh–Đỏ bị lật ngược tại tầng giữa',
+            code: 'TH 3.1',
+            title: 'Cạnh Xanh–Đỏ bị kẹt sai chiều ngay ở tầng giữa',
             formulaName: 'Công thức 2',
             moves: ['R', 'U', 'U', "R'", 'U', 'R', 'U', 'U', "R'", 'U', "F'", "U'", 'F'],
             maskMode: 'f2l',
-            desc: 'Khi viên cạnh Xanh–Đỏ đã nằm đúng khe tầng giữa nhưng bị ngược màu, dùng Công thức 2 để đẩy nó ra và lắp lại đúng chiều.'
+            desc: 'Áp dụng Công thức 2 khi viên cạnh cần tìm đang bị kẹt ngược màu ngay ở tầng giữa để đẩy nó ra và lắp lại đúng chiều.'
           },
           {
             id: '3.2',
-            code: 'Trường hợp 3.2',
-            title: 'Đưa cạnh Xanh–Đỏ từ mặt trước tầng trên xuống phải',
+            code: 'TH 3.2',
+            title: 'Đưa viên cạnh từ tầng trên xuống bên phải',
             formulaName: 'Công thức 3',
             moves: ['U', 'R', "U'", "R'", "U'", "F'", 'U', 'F'],
             maskMode: 'f2l',
-            desc: 'Màu Xanh dương của viên cạnh trùng với tâm mặt trước, màu Đỏ hướng lên trên -> Dùng Công thức 3 để đưa viên cạnh xuống khe bên phải.'
+            desc: 'Màu Xanh dương trùng với tâm mặt trước, màu Đỏ ở mặt trên -> Thực hiện Công thức 3 để đưa viên cạnh xuống khe bên phải ở tầng giữa.'
           },
           {
             id: '3.3',
-            code: 'Trường hợp 3.3',
-            title: 'Đưa cạnh Xanh–Đỏ từ mặt phải tầng trên xuống trước–phải',
+            code: 'TH 3.3',
+            title: 'Đưa viên cạnh từ tầng trên xuống bên trái',
             formulaName: 'Công thức 4',
             moves: ["R'", "U'", "R'", "U'", "R'", 'U', 'R', 'U', 'R'],
             maskMode: 'f2l',
-            desc: 'Màu Đỏ của viên cạnh trùng với tâm mặt phải, màu Xanh dương hướng lên trên -> Dùng Công thức 4 để đưa viên cạnh xuống khe trước–phải.'
+            desc: 'Màu Đỏ trùng với tâm mặt phải, màu Xanh dương ở mặt trên -> Thực hiện Công thức 4 để đưa viên cạnh xuống khe tầng giữa.'
           }
         ]
       },
       {
         step: 4,
-        stepTitle: 'Định hướng các viên cạnh vàng (Dấu cộng vàng)',
+        stepTitle: 'Định Hướng Các Viên Cạnh Vàng (Dấu cộng vàng)',
         cases: [
           {
             id: '4.1',
-            code: 'Trường hợp 4.1',
-            title: 'Hình gạch ngang nằm ngang',
-            formulaName: 'Công thức 5 (x1)',
+            code: 'TH 4.1',
+            title: 'Hình chữ L ngược (góc 9h – 12h)',
+            formulaName: 'Công thức 5 (1 lần)',
             moves: ['F', 'R', 'U', "R'", "U'", "F'"],
             maskMode: 'yellow_cross',
-            desc: 'Đặt thanh ngang màu vàng nằm song song với mặt trước, thực hiện Công thức 5 một lần để tạo dấu cộng vàng.'
+            desc: 'Đặt 2 viên cạnh vàng theo hướng 9 giờ và 12 giờ, thực hiện Công thức 5 (F R U R\' U\' F\') một lần.'
           },
           {
             id: '4.2',
-            code: 'Trường hợp 4.2',
-            title: 'Hình chữ L ngược (góc 9h–12h)',
-            formulaName: 'Công thức 5 (x2)',
+            code: 'TH 4.2',
+            title: 'Hình đường thẳng nằm ngang',
+            formulaName: 'Công thức 5 (2 lần)',
             moves: ['F', 'R', 'U', "R'", "U'", "F'", 'F', 'R', 'U', "R'", "U'", "F'"],
             maskMode: 'yellow_cross',
-            desc: 'Đặt 2 cạnh vàng ở hướng 9 giờ và 12 giờ (sau và trái), thực hiện Công thức 5 hai lần liên tiếp để tạo dấu cộng vàng.'
+            desc: 'Đặt đường thẳng vàng nằm ngang song song với mặt trước, thực hiện Công thức 5 hai lần.'
           },
           {
             id: '4.3',
-            code: 'Trường hợp 4.3',
-            title: 'Hình chấm tâm vàng (không có cạnh vàng nào)',
-            formulaName: 'CT 5 (x2) + U + CT 5 (x1)',
+            code: 'TH 4.3',
+            title: 'Chỉ có chấm tâm vàng ở giữa',
+            formulaName: 'CT 5 (2 lần) + U + CT 5 (1 lần)',
             moves: ['F', 'R', 'U', "R'", "U'", "F'", 'F', 'R', 'U', "R'", "U'", "F'", 'U', 'F', 'R', 'U', "R'", "U'", "F'"],
             maskMode: 'yellow_cross',
-            desc: 'Khi chỉ có chấm tâm vàng ở giữa, làm Công thức 5 hai lần, xoay U một nhịp rồi làm tiếp Công thức 5 một lần nữa.'
+            desc: 'Khi mặt trên chỉ có 1 chấm tâm vàng: làm Công thức 5 hai lần, xoay U một nhịp, rồi làm Công thức 5 thêm một lần nữa.'
           }
         ]
       },
       {
         step: 5,
-        stepTitle: 'Định hướng các viên góc vàng (Phủ kín mặt vàng)',
+        stepTitle: 'Định Hướng Các Viên Góc Vàng (Phủ kín mặt vàng)',
         cases: [
           {
             id: '5.1',
-            code: 'Trường hợp 5.1',
-            title: 'Hình con cá 1 (đầu cá hướng góc trái–dưới)',
+            code: 'TH 5.1',
+            title: 'Hình con cá hướng góc trái–dưới',
             formulaName: 'Công thức 6',
             moves: ["R'", 'U', 'U', 'R', 'U', "R'", 'U', 'R'],
             maskMode: 'yellow_top',
@@ -472,8 +577,8 @@
           },
           {
             id: '5.2',
-            code: 'Trường hợp 5.2',
-            title: 'Hình con cá 2 (đầu cá hướng góc trái–trên)',
+            code: 'TH 5.2',
+            title: 'Hình con cá hướng góc trái–trên',
             formulaName: 'Công thức 7',
             moves: ["U'", 'R', "U'", "U'", "R'", "U'", 'R', "U'", "R'"],
             maskMode: 'yellow_top',
@@ -481,34 +586,34 @@
           },
           {
             id: '5.3',
-            code: 'Trường hợp 5.3',
+            code: 'TH 5.3',
             title: 'Hình số 8 / chéo góc',
             formulaName: 'Công thức 6 + Công thức 7',
             moves: ["R'", 'U', 'U', 'R', 'U', "R'", 'U', 'R', "U'", 'R', "U'", "U'", "R'", "U'", 'R', "U'", "R'"],
             maskMode: 'yellow_top',
-            desc: 'Hai viên góc vàng nằm chéo nhau. Kết hợp Công thức 6 nối tiếp Công thức 7 để hoàn thành mặt vàng.'
+            desc: 'Hai viên góc vàng nằm chéo nhau. Thực hiện Công thức 6 nối tiếp Công thức 7.'
           },
           {
             id: '5.4',
-            code: 'Trường hợp 5.4',
+            code: 'TH 5.4',
             title: 'Hình chữ thập đối xứng',
             formulaName: 'Công thức 6 + Công thức 6',
             moves: ["R'", 'U', 'U', 'R', 'U', "R'", 'U', 'R', "R'", 'U', 'U', 'R', 'U', "R'", 'U', 'R'],
             maskMode: 'yellow_top',
-            desc: 'Chỉ có dấu cộng vàng, 4 góc chưa lật và đối xứng nhau. Thực hiện Công thức 6 hai lần liên tiếp.'
+            desc: 'Chỉ có dấu cộng vàng, 4 góc chưa lật đối xứng nhau. Thực hiện Công thức 6 hai lần liên tiếp.'
           },
           {
             id: '5.5',
-            code: 'Trường hợp 5.5',
-            title: 'Hình xe tăng / đầu búa',
+            code: 'TH 5.5',
+            title: 'Hình chiếc xe tăng',
             formulaName: 'Công thức 7 + Công thức 6',
             moves: ["U'", 'R', "U'", "U'", "R'", "U'", 'R', "U'", "R'", "R'", 'U', 'U', 'R', 'U', "R'", 'U', 'R'],
             maskMode: 'yellow_top',
-            desc: 'Hai viên góc vàng kề nhau ở hàng sau. Kết hợp Công thức 7 rồi tiếp tục Công thức 6.'
+            desc: 'Hai viên góc vàng kề nhau ở hàng sau. Thực hiện Công thức 7 rồi tiếp tục Công thức 6.'
           },
           {
             id: '5.6',
-            code: 'Trường hợp 5.6',
+            code: 'TH 5.6',
             title: 'Hình chữ thập lệch',
             formulaName: "Công thức 6 + U' + Công thức 6",
             moves: ["R'", 'U', 'U', 'R', 'U', "R'", 'U', 'R', "U'", "R'", 'U', 'U', 'R', 'U', "R'", 'U', 'R'],
@@ -517,141 +622,376 @@
           },
           {
             id: '5.7',
-            code: 'Trường hợp 5.7',
-            title: 'Hình đèn pha / con bướm',
+            code: 'TH 5.7',
+            title: 'Hình con bướm / đèn pha',
             formulaName: 'Công thức 7 + U2 + Công thức 6',
             moves: ["U'", 'R', "U'", "U'", "R'", "U'", 'R', "U'", "R'", 'U', 'U', "R'", 'U', 'U', 'R', 'U', "R'", 'U', 'R'],
             maskMode: 'yellow_top',
-            desc: 'Hai góc phía trước có màu vàng chiếu sang hai bên. Làm Công thức 7, xoay U 2 lần (U2) rồi làm Công thức 6.'
+            desc: 'Làm Công thức 7, xoay tầng trên 2 lần (U2) rồi làm tiếp Công thức 6 để phủ kín mặt vàng.'
           }
         ]
       },
       {
         step: 6,
-        stepTitle: 'Đưa các viên góc vàng về đúng vị trí',
+        stepTitle: 'Đưa Các Viên Góc Vàng Về Đúng Vị Trí',
         cases: [
           {
             id: '6.1',
-            code: 'Trường hợp 6.1',
-            title: 'Có 1 cặp góc cùng màu',
-            formulaName: 'Công thức 8',
+            code: 'TH 6.1',
+            title: 'Đã có 1 mặt 2 góc cùng màu',
+            formulaName: 'Công thức 8 (1 lần)',
             moves: ['R', "B'", 'R', 'F', 'F', "R'", 'B', 'R', 'F', 'F', 'R', 'R'],
             maskMode: 'pll_corners',
-            desc: 'Đặt mặt có 2 góc cùng màu đúng hướng theo mô hình 3D, thực hiện Công thức 8 một lần để đồng bộ tất cả 4 cặp góc tầng trên.'
+            desc: 'Tìm mặt có 2 viên góc trên cùng màu, đặt đúng góc nhìn rồi thực hiện Công thức 8 một lần để đồng bộ cả 4 cặp góc.'
           },
           {
             id: '6.2',
-            code: 'Trường hợp 6.2',
-            title: 'Không có cặp góc nào cùng màu',
-            formulaName: "Công thức 8 + U' + Công thức 8",
-            moves: ['R', "B'", 'R', 'F', 'F', "R'", 'B', 'R', 'F', 'F', 'R', 'R', "U'", 'R', "B'", 'R', 'F', 'F', "R'", 'B', 'R', 'F', 'F', 'R', 'R'],
+            code: 'TH 6.2',
+            title: 'Chưa có 2 góc nào cùng màu',
+            formulaName: 'Công thức 8 + U + Công thức 8',
+            moves: ['R', "B'", 'R', 'F', 'F', "R'", 'B', 'R', 'F', 'F', 'R', 'R', 'U', 'R', "B'", 'R', 'F', 'F', "R'", 'B', 'R', 'F', 'F', 'R', 'R'],
             maskMode: 'pll_corners',
-            desc: 'Nếu xoay tầng trên mà không thấy mặt nào có 2 góc cùng màu, làm Công thức 8 một lần để tạo ra 1 cặp góc, chỉnh hướng (U\') rồi làm Công thức 8 lần thứ 2.'
+            desc: 'Nếu không có mặt nào có 2 góc cùng màu: làm Công thức 8 một lần, xoay tầng trên (U) rồi làm Công thức 8 thêm một lần nữa.'
           }
         ]
       },
       {
         step: 7,
-        stepTitle: 'Đưa các viên cạnh vàng về đúng vị trí (Hoàn thành)',
+        stepTitle: 'Đưa Các Viên Cạnh Vàng Về Đúng Vị Trí (Hoàn thành)',
         cases: [
           {
             id: '7.1',
-            code: 'Trường hợp 7.1',
+            code: 'TH 7.1',
             title: 'Hoán đổi 3 cạnh ngược chiều kim đồng hồ',
             formulaName: 'Công thức 9',
             moves: ['R', "U'", 'R', 'U', 'R', 'U', 'R', "U'", "R'", "U'", 'R', 'R'],
             maskMode: 'full',
-            desc: 'Đặt mặt đã hoàn thiện (màu Xanh lá) hướng ra phía sau. Thực hiện Công thức 9 để xoay vòng 3 viên cạnh còn lại ngược chiều kim đồng hồ.'
+            desc: 'Đặt mặt đã hoàn thiện hướng ra phía sau. Thực hiện Công thức 9 để xoay vòng 3 viên cạnh ngược chiều kim đồng hồ.'
           },
           {
             id: '7.2',
-            code: 'Trường hợp 7.2',
+            code: 'TH 7.2',
             title: 'Hoán đổi 3 cạnh cùng chiều kim đồng hồ',
             formulaName: 'Công thức 10',
             moves: ['R', 'R', 'U', 'R', 'U', "R'", "U'", "R'", "U'", "R'", 'U', "R'"],
             maskMode: 'full',
-            desc: 'Đặt mặt đã hoàn thiện hướng ra phía sau. Thực hiện Công thức 10 để xoay vòng 3 viên cạnh còn lại cùng chiều kim đồng hồ.'
+            desc: 'Đặt mặt đã hoàn thiện hướng ra phía sau. Thực hiện Công thức 10 để xoay vòng 3 viên cạnh cùng chiều kim đồng hồ.'
           },
           {
             id: '7.3',
-            code: 'Trường hợp 7.3',
+            code: 'TH 7.3',
             title: 'Hoán đổi 4 cạnh đối diện (hình dấu cộng)',
             formulaName: "CT 9 + U + CT 9 + U'",
             moves: ['R', "U'", 'R', 'U', 'R', 'U', 'R', "U'", "R'", "U'", 'R', 'R', 'U', 'R', "U'", 'R', 'U', 'R', 'U', 'R', "U'", "R'", "U'", 'R', 'R', "U'"],
             maskMode: 'full',
-            desc: 'Cả 4 viên cạnh tầng trên cần đổi chéo sang mặt đối diện. Thực hiện Công thức 9 + U + Công thức 9 + U\' để hoàn thành khối Rubik!'
+            desc: 'Hoán đổi 4 viên cạnh đối diện nhau theo hình dấu cộng. Thực hiện Công thức 9 + U + Công thức 9 + U\' để hoàn thành khối Rubik!'
           },
           {
             id: '7.4',
-            code: 'Trường hợp 7.4',
-            title: 'Hoán đổi 2 cặp cạnh kề nhau',
+            code: 'TH 7.4',
+            title: 'Hoán đổi 2 cặp cạnh kề nhau theo đường chéo',
             formulaName: "CT 9 + U' + CT 9 + U",
             moves: ['R', "U'", 'R', 'U', 'R', 'U', 'R', "U'", "R'", "U'", 'R', 'R', "U'", 'R', "U'", 'R', 'U', 'R', 'U', 'R', "U'", "R'", "U'", 'R', 'R', 'U'],
             maskMode: 'full',
-            desc: 'Hai cặp cạnh kề nhau cần hoán đổi vị trí cho nhau. Thực hiện Công thức 9 + U\' + Công thức 9 + U để hoàn thành khối Rubik!'
+            desc: 'Hoán đổi 2 cặp cạnh kề nhau theo đường chéo. Thực hiện Công thức 9 + U\' + Công thức 9 + U để hoàn thành khối Rubik!'
           }
         ]
       }
     ];
 
-    // Flatten cases for easy indexing
     const ALL_CASES = [];
-    CURRICULUM.forEach(s => {
-      s.cases.forEach(c => {
-        ALL_CASES.push({ ...c, step: s.step, stepTitle: s.stepTitle });
-      });
-    });
+    CURRICULUM.forEach(s => s.cases.forEach(c => ALL_CASES.push({ ...c, step: s.step, stepTitle: s.stepTitle })));
 
-    // Move Vietnamese Subtitles
-    const MOVE_SUBTITLES = {
-      'R':  'Xoay mặt Phải (R) lên trên 90° theo chiều kim đồng hồ',
-      "R'": 'Xoay mặt Phải (R\') xuống dưới 90° ngược chiều kim đồng hồ',
-      'L':  'Xoay mặt Trái (L) xuống dưới 90° theo chiều kim đồng hồ',
-      "L'": 'Xoay mặt Trái (L\') lên trên 90° ngược chiều kim đồng hồ',
-      'U':  'Xoay tầng Trên (U) sang trái 90° theo chiều kim đồng hồ',
-      "U'": 'Xoay tầng Trên (U\') sang phải 90° ngược chiều kim đồng hồ',
-      'D':  'Xoay tầng Đáy (D) sang phải 90° theo chiều kim đồng hồ',
-      "D'": 'Xoay tầng Đáy (D\') sang trái 90° ngược chiều kim đồng hồ',
-      'F':  'Xoay mặt Trước (F) sang phải 90° theo chiều kim đồng hồ',
-      "F'": 'Xoay mặt Trước (F\') sang trái 90° ngược chiều kim đồng hồ',
-      'B':  'Xoay mặt Sau (B) 90° theo chiều kim đồng hồ (nhìn từ sau)',
-      "B'": 'Xoay mặt Sau (B\') 90° ngược chiều kim đồng hồ (nhìn từ sau)'
+    // Natural & Notation Vietnamese Speech Scripts
+    const NATURAL_SPEECH = {
+      'R':  'Mặt phải đẩy lên.',
+      "R'": 'Mặt phải kéo xuống.',
+      'L':  'Mặt trái kéo xuống.',
+      "L'": 'Mặt trái đẩy lên.',
+      'U':  'Mặt trên xoay sang trái.',
+      "U'": 'Mặt trên xoay sang phải.',
+      'D':  'Mặt đáy xoay sang phải.',
+      "D'": 'Mặt đáy xoay sang trái.',
+      'F':  'Mặt trước xoay sang phải.',
+      "F'": 'Mặt trước xoay sang trái.',
+      'B':  'Mặt sau xoay theo chiều kim đồng hồ.',
+      "B'": 'Mặt sau xoay ngược chiều kim đồng hồ.'
+    };
+
+    const NOTATION_SPEECH = {
+      'R':  'Rờ.',
+      "R'": 'Rờ phẩy.',
+      'L':  'Lờ.',
+      "L'": 'Lờ phẩy.',
+      'U':  'U.',
+      "U'": 'U phẩy.',
+      'D':  'Đê.',
+      "D'": 'Đê phẩy.',
+      'F':  'Ép.',
+      "F'": 'Ép phẩy.',
+      'B':  'Bê.',
+      "B'": 'Bê phẩy.'
     };
 
     const COLORS = {
-      U: 0xFFD500, // Yellow
-      D: 0xFFFFFF, // White
-      F: 0x0051BA, // Blue
-      R: 0xC41E3A, // Red
-      B: 0x009E60, // Green
-      L: 0xFF5800, // Orange
-      MASK: 0xB8C0CC, // Neutral Grey
-      BODY: 0x16181D  // Dark Cubie Body
+      U: 0xFFD500, D: 0xFFFFFF, F: 0x0051BA,
+      R: 0xC41E3A, B: 0x009E60, L: 0xFF5800,
+      MASK: 0xB8C0CC, BODY: 0x15181E
     };
 
     // =========================================================================
-    // 2. THREE.JS 3D RUBIK'S CUBE ENGINE
+    // 2. WEB AUDIO API (AMPLIFIED MECHANICAL CUBE TURN & COMPLETION CHIME)
+    // =========================================================================
+    let audioCtx = null;
+    let sfxMasterGain = null;
+    let sfxVolumePct = 140; // Default 140% (1.4 gain) for loud & clear mobile audio
+
+    function ensureAudioCtx() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          sfxMasterGain = audioCtx.createGain();
+          sfxMasterGain.gain.value = sfxVolumePct / 100;
+          sfxMasterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playTurnSound() {
+      if (sfxVolumePct <= 0) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx || !sfxMasterGain) return;
+      try {
+        const now = ctx.currentTime;
+        // Warm mechanical click (filtered noise + low body thump)
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.085);
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(sfxMasterGain);
+        osc.start(now);
+        osc.stop(now + 0.095);
+      } catch (e) {}
+    }
+
+    function playCompleteChime() {
+      if (sfxVolumePct <= 0) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx || !sfxMasterGain) return;
+      try {
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.09);
+          gain.gain.setValueAtTime(0.22, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.35);
+          osc.connect(gain);
+          gain.connect(sfxMasterGain);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. SMART VIETNAMESE SPEECH SYNTHESIS (LOUD, SLOW, WARM, SYNCED)
+    // =========================================================================
+    let voiceEnabled = true; // Enabled by default for guided experience
+    let speechStyle = 'natural'; // 'natural' | 'notation'
+    let speechRate = 0.80;
+    let speechPitch = 0.88;
+    let selectedVoice = null;
+    let availableViVoices = [];
+
+    const VOICE_PRIORITY = [
+      'Microsoft HoaiMy Online (Natural)',
+      'Microsoft NamMinh Online (Natural)',
+      'Linh (Enhanced)',
+      'Linh',
+      'Google Tiếng Việt',
+      'HoaiMy',
+      'NamMinh'
+    ];
+
+    function loadVietnameseVoices() {
+      if (!window.speechSynthesis) return;
+      const all = window.speechSynthesis.getVoices() || [];
+      const viVoices = all.filter(v =>
+        (v.lang && (v.lang.toLowerCase().startsWith('vi') || v.lang.toLowerCase().includes('vn'))) ||
+        (v.name && (v.name.toLowerCase().includes('viet') || v.name.toLowerCase().includes('linh') || v.name.toLowerCase().includes('hoaimy') || v.name.toLowerCase().includes('namminh')))
+      );
+
+      // Sort by naturalness priority
+      viVoices.sort((a, b) => {
+        const idxA = VOICE_PRIORITY.findIndex(p => a.name.toLowerCase().includes(p.toLowerCase()));
+        const idxB = VOICE_PRIORITY.findIndex(p => b.name.toLowerCase().includes(p.toLowerCase()));
+        const scoreA = idxA === -1 ? 999 : idxA;
+        const scoreB = idxB === -1 ? 999 : idxB;
+        return scoreA - scoreB;
+      });
+
+      availableViVoices = viVoices;
+      const selectEl = document.getElementById('voice-select');
+      if (selectEl) {
+        if (viVoices.length === 0) {
+          selectEl.innerHTML = '<option value="">Mặc định trình duyệt (vi-VN)</option>';
+        } else {
+          selectEl.innerHTML = viVoices.map((v, i) =>
+            `<option value="${i}">${v.name} (${v.lang})</option>`
+          ).join('');
+          if (!selectedVoice) {
+            selectedVoice = viVoices[0];
+            selectEl.value = '0';
+          }
+        }
+      }
+    }
+
+    if (window.speechSynthesis) {
+      loadVietnameseVoices();
+      window.speechSynthesis.onvoiceschanged = loadVietnameseVoices;
+    }
+
+    function onVoiceSelectChange() {
+      const idx = parseInt(document.getElementById('voice-select').value, 10);
+      if (!isNaN(idx) && availableViVoices[idx]) {
+        selectedVoice = availableViVoices[idx];
+      }
+    }
+
+    function setSpeechStyle(style) {
+      speechStyle = style;
+      const btnNat = document.getElementById('style-natural');
+      const btnNot = document.getElementById('style-notation');
+      if (style === 'natural') {
+        btnNat.className = 'p-2.5 rounded-xl border text-left transition bg-yellow-400/15 border-yellow-400 text-yellow-300';
+        btnNot.className = 'p-2.5 rounded-xl border text-left transition bg-slate-900 border-slate-700 text-slate-300';
+      } else {
+        btnNot.className = 'p-2.5 rounded-xl border text-left transition bg-yellow-400/15 border-yellow-400 text-yellow-300';
+        btnNat.className = 'p-2.5 rounded-xl border text-left transition bg-slate-900 border-slate-700 text-slate-300';
+      }
+    }
+
+    function updateVoiceParams() {
+      speechRate = parseFloat(document.getElementById('rate-slider').value);
+      speechPitch = parseFloat(document.getElementById('pitch-slider').value);
+      document.getElementById('rate-val').textContent = `${speechRate.toFixed(2)}x`;
+      document.getElementById('pitch-val').textContent = speechPitch.toFixed(2);
+    }
+
+    function updateSfxVolume() {
+      sfxVolumePct = parseInt(document.getElementById('sfx-slider').value, 10);
+      document.getElementById('sfx-val').textContent = `${sfxVolumePct}%`;
+      if (sfxMasterGain) sfxMasterGain.gain.value = sfxVolumePct / 100;
+    }
+
+    function toggleVoice() {
+      ensureAudioCtx();
+      voiceEnabled = !voiceEnabled;
+      const btn = document.getElementById('btn-voice-quick');
+      const icon = document.getElementById('voice-quick-icon');
+      const label = document.getElementById('voice-quick-label');
+      if (voiceEnabled) {
+        icon.textContent = '🔊';
+        label.textContent = 'Giọng VN: BẬT';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-yellow-400/15 border border-yellow-400/60 text-yellow-300 text-xs font-extrabold transition flex items-center gap-1.5';
+        showToast('Đã bật giọng đọc tiếng Việt ấm & chậm');
+      } else {
+        icon.textContent = '🔇';
+        label.textContent = 'Giọng VN: TẮT';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-xs font-bold transition flex items-center gap-1.5';
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        showToast('Đã tắt giọng đọc');
+      }
+    }
+
+    /**
+     * Speaks Vietnamese text and resolves a Promise when finished (with safe timeout fallback)
+     */
+    function speakAndWait(text) {
+      return new Promise((resolve) => {
+        if (!voiceEnabled || !window.speechSynthesis || !text) {
+          resolve();
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'vi-VN';
+          utter.volume = 1.0; // Maximum browser volume
+          utter.rate = speechRate;
+          utter.pitch = speechPitch;
+          if (selectedVoice) utter.voice = selectedVoice;
+
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(safetyTimer);
+            setTimeout(resolve, 350); // Gentle 350ms breathing pause
+          };
+
+          utter.onend = finish;
+          utter.onerror = finish;
+
+          // Safe timeout so playback never hangs if mobile browser blocks TTS
+          const estMs = Math.max(2400, (text.length * 95) / speechRate);
+          const safetyTimer = setTimeout(finish, estMs);
+
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          resolve();
+        }
+      });
+    }
+
+    function testVietnameseVoice() {
+      ensureAudioCtx();
+      playTurnSound();
+      const sample = speechStyle === 'natural'
+        ? 'Xin chào. Mặt phải đẩy lên, mặt trên xoay sang trái, mặt phải kéo xuống.'
+        : 'Rờ. U. Rờ phẩy. U phẩy.';
+      const prev = voiceEnabled;
+      voiceEnabled = true;
+      speakAndWait(sample).then(() => { voiceEnabled = prev; });
+    }
+
+    // =========================================================================
+    // 4. THREE.JS 3D RUBIK'S CUBE ENGINE (AUTO-SCALING CAMERA FOR MOBILE)
     // =========================================================================
     let scene, camera, renderer, cubeGroup, pivotGroup, arrowGroup;
     let cubies = [];
 
-    // Camera spherical orbit state
-    const DEFAULT_CAM = { theta: 0.62, phi: 1.08, radius: 7.4 };
-    let camState = { ...DEFAULT_CAM };
+    const DEFAULT_CAM = { theta: 0.60, phi: 1.06 };
+    let camState = { ...DEFAULT_CAM, radius: 6.4 };
     let isDragging = false;
     let lastPointer = { x: 0, y: 0 };
 
-    // Animation & Playback State
+    // Playback state
     let currentCaseIdx = 0;
-    let currentMoveIdx = 0; // Number of moves already executed (0 .. moves.length)
+    let currentMoveIdx = 0;
     let isAnimating = false;
     let isPlaying = false;
     let isPlayingAll = false;
     let playbackSpeed = 1.0;
-    let voiceEnabled = false;
-    let activeAnim = null; // { axis, layerVal, targetAngle, currentAngle, duration, startTime, onDone }
+    let playSessionId = 0;
+    let activeAnim = null;
 
-    // Recording State
+    // Recording state
     let isRecording = false;
     let mediaRecorder = null;
     let recordedChunks = [];
@@ -659,8 +999,7 @@
     let recordCtx = null;
     let recordMode = 'current';
 
-    // Reusable Rounded Sticker Geometry
-    function createRoundedStickerGeo(size = 0.82, radius = 0.1) {
+    function createRoundedStickerGeo(size = 0.83, radius = 0.095) {
       const s = size / 2;
       const r = radius;
       const shape = new THREE.Shape();
@@ -679,27 +1018,16 @@
     function initThree() {
       const canvas = document.getElementById('three-canvas');
       scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0D1424);
 
-      // Studio Background
-      scene.background = new THREE.Color(0x0E1525);
-
-      camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 100);
-      updateCameraPosition();
-
-      // preserveDrawingBuffer: true is required for clean Video Recording
-      renderer = new THREE.WebGLRenderer({
-        canvas,
-        antialias: true,
-        preserveDrawingBuffer: true
-      });
+      camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.outputEncoding = THREE.sRGBEncoding;
 
-      // Studio Lighting
-      const ambient = new THREE.AmbientLight(0xffffff, 0.72);
-      scene.add(ambient);
-
-      const keyLight = new THREE.DirectionalLight(0xffffff, 0.78);
+      // Crisp Studio Lighting
+      scene.add(new THREE.AmbientLight(0xffffff, 0.76));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 0.82);
       keyLight.position.set(6, 10, 8);
       scene.add(keyLight);
 
@@ -707,32 +1035,22 @@
       fillLight.position.set(-8, -4, -6);
       scene.add(fillLight);
 
-      const rimLight = new THREE.DirectionalLight(0xFDE68A, 0.25);
-      rimLight.position.set(0, -8, 6);
-      scene.add(rimLight);
-
-      // Subtle studio floor shadow ring
-      const floorGeo = new THREE.CircleGeometry(3.2, 48);
-      const floorMat = new THREE.MeshBasicMaterial({
-        color: 0x050811,
-        transparent: true,
-        opacity: 0.48
-      });
-      const floor = new THREE.Mesh(floorGeo, floorMat);
+      const floor = new THREE.Mesh(
+        new THREE.CircleGeometry(3.0, 48),
+        new THREE.MeshBasicMaterial({ color: 0x050811, transparent: true, opacity: 0.45 })
+      );
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = -2.35;
       scene.add(floor);
 
       cubeGroup = new THREE.Group();
       scene.add(cubeGroup);
-
       pivotGroup = new THREE.Group();
       cubeGroup.add(pivotGroup);
-
       arrowGroup = new THREE.Group();
       scene.add(arrowGroup);
 
-      // Pointer / Touch Orbit Controls
+      // Touch & Mouse Orbit Controls
       canvas.addEventListener('pointerdown', (e) => {
         isDragging = true;
         lastPointer = { x: e.clientX, y: e.clientY };
@@ -743,8 +1061,8 @@
         const dx = e.clientX - lastPointer.x;
         const dy = e.clientY - lastPointer.y;
         lastPointer = { x: e.clientX, y: e.clientY };
-        camState.theta -= dx * 0.0085;
-        camState.phi = Math.max(0.25, Math.min(Math.PI - 0.25, camState.phi - dy * 0.0085));
+        camState.theta -= dx * 0.009;
+        camState.phi = Math.max(0.25, Math.min(Math.PI - 0.25, camState.phi - dy * 0.009));
         updateCameraPosition();
       });
       canvas.addEventListener('pointerup', () => { isDragging = false; });
@@ -754,13 +1072,37 @@
       handleResize();
     }
 
+    /**
+     * Automatically adapts Camera FOV & Radius to Portrait vs Landscape aspect ratio
+     * so the 3D Rubik's Cube is ALWAYS LARGE, SHARP, and CENTERED on phones!
+     */
     function handleResize() {
-      const canvas = document.getElementById('three-canvas');
-      const rect = canvas.parentElement.getBoundingClientRect();
+      const stage = document.getElementById('stage-viewport');
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
-      camera.aspect = rect.width / rect.height;
+
+      const aspect = rect.width / rect.height;
+      camera.aspect = aspect;
+
+      if (aspect < 0.85) {
+        // Tall Portrait Mobile
+        camera.fov = 38;
+        camState.radius = 6.9 / Math.max(0.68, aspect);
+        camState.radius = Math.min(9.2, Math.max(6.8, camState.radius));
+      } else if (aspect < 1.15) {
+        // Square-ish Mobile Stage (54dvh) -> Big & bold cube!
+        camera.fov = 35;
+        camState.radius = 6.6;
+      } else {
+        // Landscape / Desktop
+        camera.fov = 33;
+        camState.radius = 6.5;
+      }
+
       camera.updateProjectionMatrix();
       renderer.setSize(rect.width, rect.height, false);
+      updateCameraPosition();
     }
 
     function updateCameraPosition() {
@@ -772,66 +1114,41 @@
     }
 
     function resetCamera() {
-      camState = { ...DEFAULT_CAM };
-      updateCameraPosition();
+      camState.theta = DEFAULT_CAM.theta;
+      camState.phi = DEFAULT_CAM.phi;
+      handleResize();
     }
 
-    /**
-     * Determines whether a sticker on a solved cubie at (x, y, z) facing `face`
-     * should be colored or masked grey for the given `maskMode`.
-     */
     function shouldColorSticker(x, y, z, face, maskMode) {
       const isCenter = (Math.abs(x) + Math.abs(y) + Math.abs(z)) === 1;
       switch (maskMode) {
         case 'white_cross':
-          if (isCenter) return true;
-          // Bottom edges (y = -1 and one of x,z is 0)
-          return (y === -1 && (x === 0 || z === 0));
+          return isCenter || (y === -1 && (x === 0 || z === 0));
         case 'first_layer':
-          if (isCenter) return true;
-          return y === -1;
+          return isCenter || y === -1;
         case 'f2l':
-          if (isCenter) return true;
-          return y <= 0;
+          return isCenter || y <= 0;
         case 'yellow_cross':
-          if (y <= 0) return true;
-          if (y === 1 && face === 'U' && (x === 0 || z === 0)) return true;
-          return false;
+          return y <= 0 || (y === 1 && face === 'U' && (x === 0 || z === 0));
         case 'yellow_top':
-          if (y <= 0) return true;
-          if (y === 1 && face === 'U') return true;
-          return false;
+          return y <= 0 || (y === 1 && face === 'U');
         case 'pll_corners':
-          if (y <= 0) return true;
-          if (y === 1 && face === 'U') return true;
-          // Top layer corners have |x|===1 && |z|===1
-          if (y === 1 && Math.abs(x) === 1 && Math.abs(z) === 1) return true;
-          return false;
+          return y <= 0 || (y === 1 && face === 'U') || (y === 1 && Math.abs(x) === 1 && Math.abs(z) === 1);
         case 'full':
         default:
           return true;
       }
     }
 
-    /**
-     * Rebuilds the 27 cubies in the SOLVED state with the case's maskMode
-     */
     function buildSolvedCube(maskMode) {
-      // Clear existing cubies
-      cubies.forEach(c => {
-        if (c.parent) c.parent.remove(c);
-      });
+      cubies.forEach(c => { if (c.parent) c.parent.remove(c); });
       cubies = [];
       pivotGroup.rotation.set(0, 0, 0);
       pivotGroup.updateMatrixWorld();
 
       const bodyGeo = new THREE.BoxGeometry(0.95, 0.95, 0.95);
-      const bodyMat = new THREE.MeshStandardMaterial({
-        color: COLORS.BODY,
-        roughness: 0.45,
-        metalness: 0.15
-      });
-      const stickerGeo = createRoundedStickerGeo(0.82, 0.09);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: COLORS.BODY, roughness: 0.42, metalness: 0.15 });
+      const stickerGeo = createRoundedStickerGeo(0.83, 0.095);
 
       const faceDefs = [
         { face: 'U', cond: (x, y, z) => y === 1,  pos: [0, 0.482, 0],  rot: [-Math.PI / 2, 0, 0] },
@@ -847,16 +1164,13 @@
           for (let z = -1; z <= 1; z++) {
             const cubie = new THREE.Group();
             cubie.position.set(x, y, z);
-
-            const body = new THREE.Mesh(bodyGeo, bodyMat);
-            cubie.add(body);
-
+            cubie.add(new THREE.Mesh(bodyGeo, bodyMat));
             faceDefs.forEach(fd => {
               if (fd.cond(x, y, z)) {
                 const colored = shouldColorSticker(x, y, z, fd.face, maskMode);
                 const mat = new THREE.MeshStandardMaterial({
                   color: colored ? COLORS[fd.face] : COLORS.MASK,
-                  roughness: colored ? 0.25 : 0.6,
+                  roughness: colored ? 0.24 : 0.62,
                   metalness: 0.05
                 });
                 const sticker = new THREE.Mesh(stickerGeo, mat);
@@ -865,7 +1179,6 @@
                 cubie.add(sticker);
               }
             });
-
             cubeGroup.add(cubie);
             cubies.push(cubie);
           }
@@ -873,15 +1186,11 @@
       }
     }
 
-    /**
-     * Exact Move Parameters (axis, layer coordinate, rotation angle in radians)
-     */
     function getMoveParams(move) {
       const base = move[0];
       const prime = move.includes("'");
       const double = move.includes('2');
       let axis, layer, angle;
-
       switch (base) {
         case 'R': axis = 'x'; layer = 1;  angle = -Math.PI / 2; break;
         case 'L': axis = 'x'; layer = -1; angle = Math.PI / 2;  break;
@@ -892,7 +1201,7 @@
       }
       if (prime) angle = -angle;
       if (double) angle = angle * 2;
-      return { axis, layer, angle, base, prime };
+      return { axis, layer, angle };
     }
 
     function invertMove(move) {
@@ -900,36 +1209,22 @@
       return move.includes("'") ? move[0] : move[0] + "'";
     }
 
-    /**
-     * Snap cubie position to exact integers (-1, 0, 1) and quaternion to exact 90-degree orthogonal basis
-     */
     function snapCubie(cubie) {
       cubie.position.x = Math.round(cubie.position.x);
       cubie.position.y = Math.round(cubie.position.y);
       cubie.position.z = Math.round(cubie.position.z);
-
       const m = new THREE.Matrix4().makeRotationFromQuaternion(cubie.quaternion);
       const e = m.elements;
       for (let i = 0; i < 16; i++) {
-        if (i % 4 !== 3 && i < 12) {
-          e[i] = Math.round(e[i]);
-        }
+        if (i % 4 !== 3 && i < 12) e[i] = Math.round(e[i]);
       }
       cubie.quaternion.setFromRotationMatrix(m);
     }
 
-    /**
-     * Apply a move instantaneously (0ms) — used for mathematically exact inverse setup
-     */
     function applyMoveInstant(move) {
       const { axis, layer, angle } = getMoveParams(move);
-      const axisVec = new THREE.Vector3(
-        axis === 'x' ? 1 : 0,
-        axis === 'y' ? 1 : 0,
-        axis === 'z' ? 1 : 0
-      );
+      const axisVec = new THREE.Vector3(axis === 'x' ? 1 : 0, axis === 'y' ? 1 : 0, axis === 'z' ? 1 : 0);
       const q = new THREE.Quaternion().setFromAxisAngle(axisVec, angle);
-
       cubies.forEach(c => {
         if (Math.round(c.position[axis]) === layer) {
           c.position.applyQuaternion(q);
@@ -939,99 +1234,63 @@
       });
     }
 
-    /**
-     * Build 3D Glowing Golden Curved Arrow outside the active rotating face
-     */
     function show3DArrow(move) {
       clear3DArrow();
       const { axis, layer, angle } = getMoveParams(move);
-
       const mat = new THREE.MeshStandardMaterial({
-        color: 0xFFD500,
-        emissive: 0xF59E0B,
-        emissiveIntensity: 0.65,
-        roughness: 0.2,
-        metalness: 0.3
+        color: 0xFFD500, emissive: 0xF59E0B, emissiveIntensity: 0.7, roughness: 0.2, metalness: 0.3
       });
-
       const arcRadius = 1.15;
       const arcAngle = Math.PI * 0.65;
       const dir = angle > 0 ? 1 : -1;
-
-      // Build curved tube in XY plane centered at origin, then orient to active face
-      const curvePts = [];
-      const steps = 24;
-      const startA = -arcAngle / 2;
-      for (let i = 0; i <= steps; i++) {
-        const a = startA + (i / steps) * arcAngle * dir;
-        curvePts.push(new THREE.Vector3(Math.cos(a) * arcRadius, Math.sin(a) * arcRadius, 0));
+      const pts = [];
+      for (let i = 0; i <= 24; i++) {
+        const a = -arcAngle / 2 + (i / 24) * arcAngle * dir;
+        pts.push(new THREE.Vector3(Math.cos(a) * arcRadius, Math.sin(a) * arcRadius, 0));
       }
-      const curve = new THREE.CatmullRomCurve3(curvePts);
-      const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.085, 10, false);
-      const tubeMesh = new THREE.Mesh(tubeGeo, mat);
-
-      // Cone Arrowhead at end of curve
-      const endPt = curvePts[curvePts.length - 1];
-      const prevPt = curvePts[curvePts.length - 2];
-      const tangent = new THREE.Vector3().subVectors(endPt, prevPt).normalize();
-      const coneGeo = new THREE.ConeGeometry(0.21, 0.44, 14);
-      const coneMesh = new THREE.Mesh(coneGeo, mat);
+      const tubeMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.088, 10, false), mat);
+      const endPt = pts[pts.length - 1];
+      const tangent = new THREE.Vector3().subVectors(endPt, pts[pts.length - 2]).normalize();
+      const coneMesh = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 14), mat);
       coneMesh.position.copy(endPt);
       coneMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
 
       const wrapper = new THREE.Group();
-      wrapper.add(tubeMesh);
-      wrapper.add(coneMesh);
-
+      wrapper.add(tubeMesh, coneMesh);
       const offset = 1.72;
-      if (axis === 'z') {
-        wrapper.position.z = layer * offset;
-      } else if (axis === 'x') {
+      if (axis === 'z') wrapper.position.z = layer * offset;
+      else if (axis === 'x') {
         wrapper.rotation.y = Math.PI / 2;
-        // Adjust handedness so positive X rotation matches wrapper's local Z
         if (dir < 0) wrapper.rotation.z = Math.PI;
         wrapper.position.x = layer * offset;
       } else if (axis === 'y') {
         wrapper.rotation.x = -Math.PI / 2;
         wrapper.position.y = layer * offset;
       }
-
       arrowGroup.add(wrapper);
     }
 
     function clear3DArrow() {
-      while (arrowGroup.children.length > 0) {
-        arrowGroup.remove(arrowGroup.children[0]);
-      }
+      while (arrowGroup.children.length > 0) arrowGroup.remove(arrowGroup.children[0]);
     }
 
-    /**
-     * Smoothly animate a single move
-     */
-    function animateMove(move, onDone) {
-      if (isAnimating) return;
-      isAnimating = true;
+    function animateMovePromise(move) {
+      return new Promise((resolve) => {
+        if (isAnimating) { resolve(); return; }
+        isAnimating = true;
+        playTurnSound();
 
-      const { axis, layer, angle } = getMoveParams(move);
-      const affected = cubies.filter(c => Math.round(c.position[axis]) === layer);
+        const { axis, layer, angle } = getMoveParams(move);
+        const affected = cubies.filter(c => Math.round(c.position[axis]) === layer);
 
-      pivotGroup.rotation.set(0, 0, 0);
-      pivotGroup.updateMatrixWorld();
-      affected.forEach(c => pivotGroup.attach(c));
+        pivotGroup.rotation.set(0, 0, 0);
+        pivotGroup.updateMatrixWorld();
+        affected.forEach(c => pivotGroup.attach(c));
+        show3DArrow(move);
 
-      show3DArrow(move);
-
-      const baseDuration = 580; // ms at 1x speed
-      const duration = Math.max(180, baseDuration / playbackSpeed);
-
-      activeAnim = {
-        axis,
-        targetAngle: angle,
-        affected,
-        duration,
-        startTime: performance.now(),
-        onDone
-      };
+        const duration = Math.max(200, 620 / playbackSpeed);
+        activeAnim = { axis, targetAngle: angle, affected, duration, startTime: performance.now(), onDone: resolve };
+      });
     }
 
     function easeInOutCubic(t) {
@@ -1040,20 +1299,13 @@
 
     function renderLoop(now) {
       requestAnimationFrame(renderLoop);
-
       if (activeAnim) {
-        const elapsed = now - activeAnim.startTime;
-        const progress = Math.min(1, elapsed / activeAnim.duration);
-        const eased = easeInOutCubic(progress);
-        pivotGroup.rotation[activeAnim.axis] = activeAnim.targetAngle * eased;
-
+        const progress = Math.min(1, (now - activeAnim.startTime) / activeAnim.duration);
+        pivotGroup.rotation[activeAnim.axis] = activeAnim.targetAngle * easeInOutCubic(progress);
         if (progress >= 1) {
           pivotGroup.rotation[activeAnim.axis] = activeAnim.targetAngle;
           pivotGroup.updateMatrixWorld();
-          activeAnim.affected.forEach(c => {
-            cubeGroup.attach(c);
-            snapCubie(c);
-          });
+          activeAnim.affected.forEach(c => { cubeGroup.attach(c); snapCubie(c); });
           pivotGroup.rotation.set(0, 0, 0);
           clear3DArrow();
           const cb = activeAnim.onDone;
@@ -1062,17 +1314,55 @@
           if (cb) cb();
         }
       }
-
       renderer.render(scene, camera);
-
-      // If recording video, draw composite frame onto 1280x720 canvas
-      if (isRecording && recordCtx) {
-        drawCompositeVideoFrame();
-      }
+      if (isRecording && recordCtx) drawCompositeVideoFrame();
     }
 
     // =========================================================================
-    // 3. PLAYBACK & CASE MANAGEMENT
+    // 5. DUAL-MODE FULLSCREEN (iOS SAFARI + ANDROID + DESKTOP)
+    // =========================================================================
+    let isFullscreen = false;
+
+    function toggleFullscreen() {
+      const shell = document.getElementById('player-shell');
+      const btn = document.getElementById('btn-stage-fullscreen');
+      isFullscreen = !isFullscreen;
+
+      if (isFullscreen) {
+        shell.classList.add('is-fullscreen');
+        btn.textContent = '✕ Thu nhỏ';
+        document.body.style.overflow = 'hidden';
+        try {
+          if (shell.requestFullscreen) shell.requestFullscreen().catch(() => {});
+          else if (shell.webkitRequestFullscreen) shell.webkitRequestFullscreen();
+        } catch (e) {}
+      } else {
+        shell.classList.remove('is-fullscreen');
+        btn.textContent = '⛶ Toàn màn hình';
+        document.body.style.overflow = '';
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+          else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch (e) {}
+      }
+
+      setTimeout(handleResize, 60);
+      setTimeout(handleResize, 220);
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && isFullscreen) {
+        // User pressed ESC in native fullscreen -> sync CSS state
+        isFullscreen = false;
+        document.getElementById('player-shell').classList.remove('is-fullscreen');
+        document.getElementById('btn-stage-fullscreen').textContent = '⛶ Toàn màn hình';
+        document.body.style.overflow = '';
+        setTimeout(handleResize, 60);
+      }
+    });
+
+    // =========================================================================
+    // 6. PLAYBACK CONTROLLER (SYNCED WITH WARM VIETNAMESE VOICE)
     // =========================================================================
     function loadCase(index, autoStart = false) {
       stopPlayback();
@@ -1080,23 +1370,18 @@
       currentMoveIdx = 0;
 
       const item = ALL_CASES[currentCaseIdx];
-
-      // 1. Build solved cube with exact maskMode
       buildSolvedCube(item.maskMode);
-
-      // 2. Apply EXACT MATHEMATICAL INVERSE of item.moves instantaneously
       for (let i = item.moves.length - 1; i >= 0; i--) {
         applyMoveInstant(invertMove(item.moves[i]));
       }
 
-      // 3. Update UI
-      document.getElementById('overlay-step-badge').textContent = `BƯỚC ${item.step}`;
-      document.getElementById('overlay-case-code').textContent = item.code;
-      document.getElementById('overlay-case-title').textContent = item.title;
+      document.getElementById('stage-step-pill').textContent = `BƯỚC ${item.step}`;
+      document.getElementById('stage-case-pill').textContent = item.code;
+      document.getElementById('panel-case-title').textContent = item.title;
       document.getElementById('formula-name-tag').textContent = item.formulaName;
       document.getElementById('case-description-text').textContent = item.desc;
       document.getElementById('playlist-counter').textContent = `${currentCaseIdx + 1}/${ALL_CASES.length}`;
-      document.getElementById('overlay-subtitle').textContent = `Sẵn sàng: ${item.title}`;
+      document.getElementById('panel-subtitle').textContent = `Sẵn sàng: ${item.title}`;
 
       renderFormulaRibbon();
       updatePlaylistActive();
@@ -1105,14 +1390,159 @@
       if (autoStart) {
         isPlaying = true;
         updatePlayButtons();
-        setTimeout(() => runNextPlaybackStep(), 450);
+        runPlaybackLoop(++playSessionId);
       }
+    }
+
+    async function runPlaybackLoop(sessionId) {
+      while (isPlaying && sessionId === playSessionId) {
+        const item = ALL_CASES[currentCaseIdx];
+        if (currentMoveIdx >= item.moves.length) {
+          playCompleteChime();
+          document.getElementById('panel-subtitle').textContent = `✅ Hoàn thành ${item.code}!`;
+
+          if (isPlayingAll && currentCaseIdx < ALL_CASES.length - 1) {
+            const nextItem = ALL_CASES[currentCaseIdx + 1];
+            showTransitionBanner(nextItem);
+            await speakAndWait(`Hoàn thành. Chuyển sang Bước ${nextItem.step}, ${nextItem.title}`);
+            if (!isPlaying || sessionId !== playSessionId) break;
+            hideTransitionBanner();
+            loadCase(currentCaseIdx + 1, false);
+            isPlaying = true;
+            isPlayingAll = true;
+            updatePlayButtons();
+            continue;
+          } else {
+            isPlaying = false;
+            isPlayingAll = false;
+            updatePlayButtons();
+            if (isRecording) setTimeout(() => stopRecording(), 900);
+            break;
+          }
+        }
+
+        const move = item.moves[currentMoveIdx];
+        highlightActivePill(currentMoveIdx);
+        const naturalText = NATURAL_SPEECH[move] || `Xoay ${move}`;
+        const spokenText = speechStyle === 'natural' ? naturalText : (NOTATION_SPEECH[move] || move);
+
+        document.getElementById('panel-subtitle').textContent = `[${currentMoveIdx + 1}/${item.moves.length}] ${move} — ${naturalText}`;
+
+        // Run 3D move animation and Vietnamese voice in sync, waiting for BOTH to finish
+        await Promise.all([
+          animateMovePromise(move),
+          voiceEnabled ? speakAndWait(spokenText) : new Promise(r => setTimeout(r, Math.max(160, 320 / playbackSpeed)))
+        ]);
+
+        if (!isPlaying || sessionId !== playSessionId) break;
+        currentMoveIdx++;
+        updateProgressUI();
+      }
+    }
+
+    function togglePlayPause() {
+      ensureAudioCtx();
+      if (isPlaying) {
+        stopPlayback();
+      } else {
+        const item = ALL_CASES[currentCaseIdx];
+        if (currentMoveIdx >= item.moves.length) {
+          loadCase(currentCaseIdx, true);
+        } else {
+          isPlaying = true;
+          updatePlayButtons();
+          runPlaybackLoop(++playSessionId);
+        }
+      }
+    }
+
+    function togglePlayAll() {
+      ensureAudioCtx();
+      if (isPlayingAll) {
+        stopPlayback();
+      } else {
+        loadCase(0, false);
+        isPlaying = true;
+        isPlayingAll = true;
+        updatePlayButtons();
+        runPlaybackLoop(++playSessionId);
+      }
+    }
+
+    function stopPlayback() {
+      playSessionId++;
+      isPlaying = false;
+      isPlayingAll = false;
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      hideTransitionBanner();
+      updatePlayButtons();
+    }
+
+    function stepForward() {
+      ensureAudioCtx();
+      stopPlayback();
+      if (isAnimating) return;
+      const item = ALL_CASES[currentCaseIdx];
+      if (currentMoveIdx >= item.moves.length) return;
+
+      const move = item.moves[currentMoveIdx];
+      highlightActivePill(currentMoveIdx);
+      const naturalText = NATURAL_SPEECH[move] || `Xoay ${move}`;
+      document.getElementById('panel-subtitle').textContent = `[${currentMoveIdx + 1}/${item.moves.length}] ${move} — ${naturalText}`;
+      if (voiceEnabled) speakAndWait(speechStyle === 'natural' ? naturalText : NOTATION_SPEECH[move]);
+
+      animateMovePromise(move).then(() => {
+        currentMoveIdx++;
+        updateProgressUI();
+        if (currentMoveIdx === item.moves.length) {
+          playCompleteChime();
+          document.getElementById('panel-subtitle').textContent = `✅ Hoàn thành ${item.code}!`;
+        }
+      });
+    }
+
+    function stepBackward() {
+      ensureAudioCtx();
+      stopPlayback();
+      if (isAnimating || currentMoveIdx <= 0) return;
+      const item = ALL_CASES[currentCaseIdx];
+      currentMoveIdx--;
+      const invMove = invertMove(item.moves[currentMoveIdx]);
+      highlightActivePill(currentMoveIdx);
+      document.getElementById('panel-subtitle').textContent = `Lùi lại nhịp ${currentMoveIdx + 1}: ${item.moves[currentMoveIdx]}`;
+      animateMovePromise(invMove).then(() => updateProgressUI());
+    }
+
+    function jumpToMoveIndex(targetIdx) {
+      ensureAudioCtx();
+      stopPlayback();
+      if (isAnimating) return;
+      const item = ALL_CASES[currentCaseIdx];
+      buildSolvedCube(item.maskMode);
+      for (let i = item.moves.length - 1; i >= 0; i--) applyMoveInstant(invertMove(item.moves[i]));
+      for (let i = 0; i < targetIdx; i++) applyMoveInstant(item.moves[i]);
+      currentMoveIdx = targetIdx;
+      updateProgressUI();
+      stepForward();
+    }
+
+    function replayCurrentCase() { ensureAudioCtx(); loadCase(currentCaseIdx, true); }
+    function prevCase() { loadCase((currentCaseIdx - 1 + ALL_CASES.length) % ALL_CASES.length, false); }
+    function nextCase() { loadCase((currentCaseIdx + 1) % ALL_CASES.length, false); }
+
+    function setSpeed(s) {
+      playbackSpeed = s;
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        const val = parseFloat(btn.getAttribute('data-speed'));
+        btn.className = val === s
+          ? 'speed-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-700 text-yellow-300'
+          : 'speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800';
+      });
     }
 
     function renderFormulaRibbon() {
       const item = ALL_CASES[currentCaseIdx];
-      const ribbon = document.getElementById('formula-ribbon');
-      ribbon.innerHTML = item.moves.map((m, idx) => `
+      document.getElementById('formula-ribbon').innerHTML = item.moves.map((m, idx) => `
         <button onclick="jumpToMoveIndex(${idx})" id="move-pill-${idx}"
           class="move-pill px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-xs sm:text-sm font-extrabold text-slate-200 hover:border-yellow-400">
           ${m}
@@ -1123,10 +1553,8 @@
     function updateProgressUI() {
       const item = ALL_CASES[currentCaseIdx];
       const total = item.moves.length;
-      document.getElementById('move-counter-text').textContent = `Bước: ${currentMoveIdx} / ${total}`;
-      const pct = total > 0 ? (currentMoveIdx / total) * 100 : 0;
-      document.getElementById('case-progress-bar').style.width = `${pct}%`;
-
+      document.getElementById('move-counter-text').textContent = `${currentMoveIdx} / ${total}`;
+      document.getElementById('case-progress-bar').style.width = `${total > 0 ? (currentMoveIdx / total) * 100 : 0}%`;
       for (let i = 0; i < total; i++) {
         const pill = document.getElementById(`move-pill-${i}`);
         if (!pill) continue;
@@ -1145,172 +1573,12 @@
       }
     }
 
-    function runNextPlaybackStep() {
-      if (!isPlaying) return;
-      const item = ALL_CASES[currentCaseIdx];
-
-      if (currentMoveIdx >= item.moves.length) {
-        // Finished current case
-        document.getElementById('overlay-subtitle').textContent = `✅ Hoàn thành ${item.code}!`;
-        if (isPlayingAll && currentCaseIdx < ALL_CASES.length - 1) {
-          const nextItem = ALL_CASES[currentCaseIdx + 1];
-          showTransitionBanner(nextItem);
-          setTimeout(() => {
-            if (!isPlayingAll) return;
-            hideTransitionBanner();
-            loadCase(currentCaseIdx + 1, false);
-            isPlaying = true;
-            isPlayingAll = true;
-            updatePlayButtons();
-            speakVN(`Bước ${nextItem.step}. ${nextItem.title}`);
-            setTimeout(() => runNextPlaybackStep(), 600);
-          }, 1400);
-        } else {
-          isPlaying = false;
-          isPlayingAll = false;
-          updatePlayButtons();
-          if (isRecording) {
-            setTimeout(() => stopRecording(), 900);
-          }
-        }
-        return;
-      }
-
-      const move = item.moves[currentMoveIdx];
-      highlightActivePill(currentMoveIdx);
-      const sub = MOVE_SUBTITLES[move] || `Xoay ${move}`;
-      document.getElementById('overlay-subtitle').textContent = `[${currentMoveIdx + 1}/${item.moves.length}] ${sub}`;
-      speakVN(move.replace("'", ' phẩy'));
-
-      animateMove(move, () => {
-        currentMoveIdx++;
-        updateProgressUI();
-        if (isPlaying) {
-          const pauseMs = Math.max(120, 260 / playbackSpeed);
-          setTimeout(() => runNextPlaybackStep(), pauseMs);
-        }
-      });
-    }
-
-    function togglePlayPause() {
-      if (isPlaying) {
-        stopPlayback();
-      } else {
-        const item = ALL_CASES[currentCaseIdx];
-        if (currentMoveIdx >= item.moves.length) {
-          loadCase(currentCaseIdx, true);
-        } else {
-          isPlaying = true;
-          updatePlayButtons();
-          runNextPlaybackStep();
-        }
-      }
-    }
-
-    function togglePlayAll() {
-      if (isPlayingAll) {
-        stopPlayback();
-      } else {
-        isPlayingAll = true;
-        loadCase(0, false);
-        isPlaying = true;
-        isPlayingAll = true;
-        updatePlayButtons();
-        speakVN(`Bắt đầu hướng dẫn 7 bước giải Rubik 3 nhân 3.`);
-        setTimeout(() => runNextPlaybackStep(), 500);
-      }
-    }
-
-    function stopPlayback() {
-      isPlaying = false;
-      isPlayingAll = false;
-      hideTransitionBanner();
-      updatePlayButtons();
-    }
-
-    function stepForward() {
-      stopPlayback();
-      if (isAnimating) return;
-      const item = ALL_CASES[currentCaseIdx];
-      if (currentMoveIdx >= item.moves.length) return;
-
-      const move = item.moves[currentMoveIdx];
-      highlightActivePill(currentMoveIdx);
-      document.getElementById('overlay-subtitle').textContent = `[${currentMoveIdx + 1}/${item.moves.length}] ${MOVE_SUBTITLES[move]}`;
-      animateMove(move, () => {
-        currentMoveIdx++;
-        updateProgressUI();
-        if (currentMoveIdx === item.moves.length) {
-          document.getElementById('overlay-subtitle').textContent = `✅ Hoàn thành ${item.code}!`;
-        }
-      });
-    }
-
-    function stepBackward() {
-      stopPlayback();
-      if (isAnimating || currentMoveIdx <= 0) return;
-      const item = ALL_CASES[currentCaseIdx];
-      currentMoveIdx--;
-      const invMove = invertMove(item.moves[currentMoveIdx]);
-      highlightActivePill(currentMoveIdx);
-      document.getElementById('overlay-subtitle').textContent = `Lùi lại bước ${currentMoveIdx + 1}: ${item.moves[currentMoveIdx]}`;
-      animateMove(invMove, () => {
-        updateProgressUI();
-      });
-    }
-
-    function jumpToMoveIndex(targetIdx) {
-      stopPlayback();
-      if (isAnimating) return;
-      const item = ALL_CASES[currentCaseIdx];
-      // Reset to start of case and apply moves up to targetIdx instantaneously
-      buildSolvedCube(item.maskMode);
-      for (let i = item.moves.length - 1; i >= 0; i--) {
-        applyMoveInstant(invertMove(item.moves[i]));
-      }
-      for (let i = 0; i < targetIdx; i++) {
-        applyMoveInstant(item.moves[i]);
-      }
-      currentMoveIdx = targetIdx;
-      updateProgressUI();
-      // Animate the clicked move
-      stepForward();
-    }
-
-    function replayCurrentCase() {
-      loadCase(currentCaseIdx, true);
-    }
-
-    function setSpeed(s) {
-      playbackSpeed = s;
-      document.querySelectorAll('.speed-btn').forEach(btn => {
-        const val = parseFloat(btn.getAttribute('data-speed'));
-        if (val === s) {
-          btn.className = 'speed-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-700 text-yellow-300 transition';
-        } else {
-          btn.className = 'speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800 transition';
-        }
-      });
-    }
-
     function updatePlayButtons() {
-      const icon = document.getElementById('play-pause-icon');
-      const label = document.getElementById('play-pause-label');
-      const allBtn = document.getElementById('btn-play-all');
-
-      if (isPlaying) {
-        icon.textContent = '⏸';
-        label.textContent = 'Tạm dừng';
-      } else {
-        icon.textContent = '▶';
-        label.textContent = 'Phát bài này';
-      }
-
-      if (isPlayingAll) {
-        allBtn.innerHTML = '<span>⏹</span><span>Dừng Toàn Bộ</span>';
-      } else {
-        allBtn.innerHTML = '<span>▶</span><span>Phát Toàn Bộ (7 Bước)</span>';
-      }
+      document.getElementById('play-pause-icon').textContent = isPlaying ? '⏸' : '▶';
+      document.getElementById('play-pause-label').textContent = isPlaying ? 'Tạm dừng' : 'Phát';
+      document.getElementById('btn-play-all').innerHTML = isPlayingAll
+        ? '<span>⏹</span><span>Dừng</span>'
+        : '<span>▶</span><span>7 Bước</span>';
     }
 
     function showTransitionBanner(item) {
@@ -1329,46 +1597,14 @@
     }
 
     // =========================================================================
-    // 4. VIETNAMESE VOICE NARRATION (WEB SPEECH API)
-    // =========================================================================
-    function toggleVoice() {
-      voiceEnabled = !voiceEnabled;
-      document.getElementById('voice-icon').textContent = voiceEnabled ? '🔊' : '🔇';
-      const btn = document.getElementById('btn-voice');
-      if (voiceEnabled) {
-        btn.classList.add('border-yellow-400', 'text-yellow-300');
-        showToast('Đã bật giọng đọc tiếng Việt');
-      } else {
-        btn.classList.remove('border-yellow-400', 'text-yellow-300');
-        if (window.speechSynthesis) window.speechSynthesis.cancel();
-        showToast('Đã tắt giọng đọc');
-      }
-    }
-
-    function speakVN(text) {
-      if (!voiceEnabled || !window.speechSynthesis) return;
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'vi-VN';
-        utter.rate = Math.min(1.5, Math.max(0.85, playbackSpeed));
-        window.speechSynthesis.speak(utter);
-      } catch (e) {}
-    }
-
-    // =========================================================================
-    // 5. BUILT-IN 3D VIDEO EXPORTER (.WEBM)
+    // 7. VIDEO EXPORTER (.WEBM) WITH DEDICATED BOTTOM SUBTITLE BAND (NO OVERLAP)
     // =========================================================================
     function openExportMenu() {
-      if (isRecording) {
-        stopRecording();
-        return;
-      }
+      if (isRecording) { stopRecording(); return; }
       const m = document.getElementById('export-modal');
       m.classList.remove('hidden');
       m.classList.add('flex');
     }
-
     function closeExportMenu() {
       const m = document.getElementById('export-modal');
       m.classList.add('hidden');
@@ -1378,10 +1614,9 @@
     function startRecording(mode) {
       closeExportMenu();
       if (typeof MediaRecorder === 'undefined') {
-        showToast('Trình duyệt của bạn không hỗ trợ MediaRecorder để xuất video.');
+        showToast('Trình duyệt không hỗ trợ xuất video MediaRecorder.');
         return;
       }
-
       recordMode = mode;
       recordCanvas = document.createElement('canvas');
       recordCanvas.width = 1280;
@@ -1389,124 +1624,107 @@
       recordCtx = recordCanvas.getContext('2d');
 
       const stream = recordCanvas.captureStream(30);
-      const mimeTypes = [
-        'video/webm;codecs=vp9',
-        'video/webm;codecs=vp8',
-        'video/webm'
-      ];
-      let chosenMime = '';
-      for (const mt of mimeTypes) {
-        if (MediaRecorder.isTypeSupported(mt)) {
-          chosenMime = mt;
-          break;
-        }
-      }
-
+      const mimes = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+      const chosen = mimes.find(m => MediaRecorder.isTypeSupported(m)) || '';
       try {
-        mediaRecorder = chosenMime
-          ? new MediaRecorder(stream, { mimeType: chosenMime, videoBitsPerSecond: 4000000 })
+        mediaRecorder = chosen
+          ? new MediaRecorder(stream, { mimeType: chosen, videoBitsPerSecond: 4000000 })
           : new MediaRecorder(stream);
       } catch (e) {
-        showToast('Không thể khởi tạo trình quay video trên trình duyệt này.');
+        showToast('Không thể khởi tạo trình quay video.');
         return;
       }
 
       recordedChunks = [];
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-      };
+      mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
       mediaRecorder.onstop = () => {
         const blob = new Blob(recordedChunks, { type: 'video/webm' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        const suffix = recordMode === 'all' ? 'toan-bo-7-buoc' : `buoc-${ALL_CASES[currentCaseIdx].id}`;
-        a.download = `rubik-3x3-huong-dan-3d-${suffix}.webm`;
+        a.download = `rubik-3x3-3d-${recordMode === 'all' ? '7-buoc' : ALL_CASES[currentCaseIdx].id}.webm`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
-        showToast('🎉 Đã xuất và tải xuống video 3D (.webm)!');
+        showToast('🎉 Đã xuất và tải video 3D (.webm) thành công!');
       };
 
       isRecording = true;
       mediaRecorder.start(200);
+      const ind = document.getElementById('rec-indicator');
+      ind.classList.remove('hidden');
+      ind.classList.add('flex');
 
-      const recInd = document.getElementById('rec-indicator');
-      recInd.classList.remove('hidden');
-      recInd.classList.add('flex');
-      document.getElementById('rec-status-text').textContent =
-        mode === 'all' ? 'Đang quay 7 Bước...' : 'Đang quay bài hiện tại...';
-
-      if (mode === 'all') {
-        togglePlayAll();
-      } else {
-        replayCurrentCase();
-      }
+      if (mode === 'all') togglePlayAll();
+      else replayCurrentCase();
     }
 
     function stopRecording() {
       if (!isRecording) return;
       isRecording = false;
-      const recInd = document.getElementById('rec-indicator');
-      recInd.classList.add('hidden');
-      recInd.classList.remove('flex');
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-        mediaRecorder.stop();
-      }
+      const ind = document.getElementById('rec-indicator');
+      ind.classList.add('hidden');
+      ind.classList.remove('flex');
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
     }
 
-    /**
-     * Composites Three.js WebGL canvas + Vietnamese Title + Active Formula + Subtitle into 1280x720 video frame
-     */
     function drawCompositeVideoFrame() {
       const ctx = recordCtx;
       const W = 1280, H = 720;
-      const webglCanvas = renderer.domElement;
+      const stageH = 570; // Top 570px strictly for 3D Cube, Bottom 150px strictly for Subtitle & Formula
 
-      // 1. Draw 3D WebGL frame
-      ctx.fillStyle = '#0E1525';
+      // 1. Background
+      ctx.fillStyle = '#0D1424';
       ctx.fillRect(0, 0, W, H);
-      ctx.drawImage(webglCanvas, 0, 0, W, H);
+
+      // 2. Draw 3D WebGL canvas centered with preserved aspect ratio inside top 570px
+      const glCanvas = renderer.domElement;
+      const glAspect = glCanvas.width / glCanvas.height;
+      const targetAspect = W / stageH;
+      let dw = W, dh = stageH, dx = 0, dy = 0;
+      if (glAspect > targetAspect) {
+        dh = W / glAspect;
+        dy = (stageH - dh) / 2;
+      } else {
+        dw = stageH * glAspect;
+        dx = (W - dw) / 2;
+      }
+      ctx.drawImage(glCanvas, dx, dy, dw, dh);
 
       const item = ALL_CASES[currentCaseIdx];
 
-      // 2. Top-left Badge & Title
+      // 3. Top-left small badge
       ctx.fillStyle = '#FFD500';
-      roundRect(ctx, 28, 24, 230, 38, 19);
+      roundRect(ctx, 24, 20, 195, 36, 18);
       ctx.fill();
-      ctx.fillStyle = '#0B0F19';
-      ctx.font = '800 18px "Be Vietnam Pro", sans-serif';
-      ctx.fillText(`BƯỚC ${item.step}  |  ${item.code}`, 46, 49);
+      ctx.fillStyle = '#090D16';
+      ctx.font = '800 17px "Be Vietnam Pro", sans-serif';
+      ctx.fillText(`BƯỚC ${item.step}  |  ${item.code}`, 40, 44);
 
-      ctx.fillStyle = 'rgba(11, 15, 25, 0.72)';
-      roundRect(ctx, 28, 72, Math.min(820, ctx.measureText(item.title).width + 180), 44, 12);
-      ctx.fill();
+      // 4. Dedicated Bottom Band (150px) — Zero Overlap with 3D Cube
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, stageH, W, H - stageH);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, stageH, W, 2);
+
+      // Case Title
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '800 22px "Be Vietnam Pro", sans-serif';
-      ctx.fillText(item.title, 44, 102);
+      ctx.fillText(item.title, 32, stageH + 38);
 
-      // 3. Bottom Gradient Bar + Active Formula + Subtitle
-      const grad = ctx.createLinearGradient(0, H - 140, 0, H);
-      grad.addColorStop(0, 'rgba(11, 15, 25, 0)');
-      grad.addColorStop(0.45, 'rgba(11, 15, 25, 0.85)');
-      grad.addColorStop(1, 'rgba(11, 15, 25, 0.96)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, H - 140, W, 140);
-
-      // Formula string
-      ctx.font = '700 20px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#94A3B8';
-      const formulaStr = `Công thức: ${item.moves.join(' ')}`;
-      ctx.fillText(formulaStr, 36, H - 72);
-
-      // Subtitle
-      const subText = document.getElementById('overlay-subtitle').textContent;
-      ctx.font = '700 22px "Be Vietnam Pro", sans-serif';
+      // Vietnamese Subtitle
+      const subText = document.getElementById('panel-subtitle').textContent;
       ctx.fillStyle = '#FDE047';
-      ctx.fillText(subText, 36, H - 34);
+      ctx.font = '700 24px "Be Vietnam Pro", sans-serif';
+      ctx.fillText(subText, 32, stageH + 78);
 
-      // Progress bar
+      // Formula
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '700 19px "JetBrains Mono", monospace';
+      ctx.fillText(`Công thức: ${item.moves.join(' ')}`, 32, stageH + 116);
+
+      // Progress Bar
       const pct = item.moves.length > 0 ? currentMoveIdx / item.moves.length : 0;
       ctx.fillStyle = '#1E293B';
       ctx.fillRect(0, H - 8, W, 8);
@@ -1525,21 +1743,18 @@
     }
 
     // =========================================================================
-    // 6. PLAYLIST UI & HELPERS
+    // 8. PLAYLIST & MODALS
     // =========================================================================
     function buildPlaylistUI() {
       const container = document.getElementById('playlist-container');
       let globalIdx = 0;
-
       container.innerHTML = CURRICULUM.map(stepObj => {
         const casesHtml = stepObj.cases.map(c => {
           const idx = globalIdx++;
           return `
             <button onclick="loadCase(${idx}, true)" id="pl-item-${idx}"
               class="w-full text-left p-2.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-slate-800/80 transition flex items-start gap-2.5">
-              <span class="shrink-0 w-6 h-6 rounded-lg bg-slate-800 text-slate-300 font-mono text-[11px] font-extrabold flex items-center justify-center mt-0.5">
-                ${c.id}
-              </span>
+              <span class="shrink-0 w-7 h-7 rounded-lg bg-slate-800 text-slate-300 font-mono text-[11px] font-extrabold flex items-center justify-center mt-0.5">${c.id}</span>
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-bold text-slate-100 leading-snug">${c.title}</div>
                 <div class="text-[11px] font-mono text-amber-400/90 mt-1 truncate">${c.moves.join(' ')}</div>
@@ -1547,13 +1762,10 @@
             </button>
           `;
         }).join('');
-
         return `
           <div class="space-y-1.5">
-            <div class="px-2 py-1 flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-md bg-yellow-400/15 text-yellow-400 border border-yellow-400/30 text-[11px] font-black">
-                BƯỚC ${stepObj.step}
-              </span>
+            <div class="px-1.5 py-1 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-yellow-400/15 text-yellow-400 border border-yellow-400/30 text-[11px] font-black">BƯỚC ${stepObj.step}</span>
               <span class="text-xs font-extrabold text-slate-300 truncate">${stepObj.stepTitle}</span>
             </div>
             <div class="space-y-1.5">${casesHtml}</div>
@@ -1566,23 +1778,17 @@
       ALL_CASES.forEach((_, idx) => {
         const el = document.getElementById(`pl-item-${idx}`);
         if (!el) return;
-        if (idx === currentCaseIdx) {
-          el.className = 'w-full text-left p-2.5 rounded-xl border border-yellow-400/80 bg-yellow-400/10 shadow-md transition flex items-start gap-2.5';
-        } else {
-          el.className = 'w-full text-left p-2.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-slate-800/80 transition flex items-start gap-2.5';
-        }
+        el.className = idx === currentCaseIdx
+          ? 'w-full text-left p-2.5 rounded-xl border border-yellow-400/80 bg-yellow-400/10 shadow-md transition flex items-start gap-2.5'
+          : 'w-full text-left p-2.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-slate-800/80 transition flex items-start gap-2.5';
       });
     }
 
-    function toggleLegendModal(show) {
-      const m = document.getElementById('legend-modal');
-      if (show) {
-        m.classList.remove('hidden');
-        m.classList.add('flex');
-      } else {
-        m.classList.add('hidden');
-        m.classList.remove('flex');
-      }
+    function toggleAudioModal(show) {
+      if (show) loadVietnameseVoices();
+      const m = document.getElementById('audio-modal');
+      m.classList.toggle('hidden', !show);
+      m.classList.toggle('flex', show);
     }
 
     let toastTimer = null;
@@ -1594,7 +1800,6 @@
       toastTimer = setTimeout(() => t.classList.add('opacity-0'), 2800);
     }
 
-    // Boot Application
     window.onload = function () {
       initThree();
       buildPlaylistUI();
